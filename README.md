@@ -8,6 +8,7 @@ Rebuilt in 2026 (original 2018, AI pair-programmed 2026). The 2018 version used 
 
 - City search with debounced requests; an earlier request is aborted when the text changes.
 - Current conditions (temperature, feels like, humidity, wind, today's high and low) and a 5-day forecast.
+- "Use my location": asks the browser for your position and loads the forecast for it. Open-Meteo has no reverse geocoding, so the label is "Your location" with the coordinates. Coordinates are rounded to 2 decimals (about 1 km) before they are sent, and they are never saved as a recent city. If permission is denied or the browser has no geolocation, a short message appears and search keeps working (`src/lib/geolocation.ts`, `src/components/LocateButton.tsx`).
 - °C / °F toggle (conversion happens in the browser, no new request).
 - Recent cities (last five) and units are kept in `localStorage`, and validated with Zod when read back. Corrupt or outdated data is ignored.
 - Works offline after the first visit: a service worker keeps the page and the last forecast you looked at.

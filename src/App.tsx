@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { Place } from "./api/schemas";
 import { CurrentConditions } from "./components/CurrentConditions";
 import { ForecastList } from "./components/ForecastList";
+import { LocateButton } from "./components/LocateButton";
 import { RecentCities } from "./components/RecentCities";
 import { SearchBox } from "./components/SearchBox";
 import { UnitToggle } from "./components/UnitToggle";
@@ -61,6 +62,8 @@ export function App({ debounceMs }: AppProps) {
 
       <main id="main" tabIndex={-1} className="app-main">
         <SearchBox onSelect={choose} {...(debounceMs !== undefined ? { debounceMs } : {})} />
+        {/* Not added to recent cities: the location is never stored. */}
+        <LocateButton onLocate={setSelected} />
         <RecentCities places={recents} selectedId={selected?.id ?? null} onSelect={choose} />
 
         <div aria-live="polite" className="results">
@@ -91,7 +94,8 @@ export function App({ debounceMs }: AppProps) {
         <a href="https://open-meteo.com/" rel="noreferrer">
           Open-Meteo.com
         </a>{" "}
-        (CC BY 4.0). No account, no API key, nothing sent except the city you search for.
+        (CC BY 4.0). No account, no API key. Nothing is sent except the city you search for, or your
+        location rounded to about 1 km if you ask for it.
       </footer>
     </div>
   );

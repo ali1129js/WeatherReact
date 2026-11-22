@@ -4,7 +4,8 @@ import type { Place } from "../api/schemas";
 
 export function useForecast(place: Place | null) {
   return useQuery({
-    queryKey: ["forecast", place?.id ?? null],
+    // Coordinates are part of the key: "Your location" keeps one id but can move.
+    queryKey: ["forecast", place?.id ?? null, place?.latitude ?? null, place?.longitude ?? null],
     queryFn: ({ signal }) => {
       if (!place) throw new Error("no place selected");
       return fetchForecast(place, signal);

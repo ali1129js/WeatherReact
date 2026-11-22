@@ -246,6 +246,25 @@ input {
   cursor: pointer;
 }
 
+.locate {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+}
+.locate-status {
+  flex: 1 1 16rem;
+  margin: 0;
+}
+.button-quiet {
+  border: 2px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+}
+.button:disabled {
+  cursor: progress;
+}
+
 .place {
   margin: 0 0 0.5rem;
   font-size: 1.25rem;
