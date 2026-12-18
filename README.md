@@ -2,6 +2,9 @@
 
 Search a city, see the current weather and the next five days. Built with React 19 and strict TypeScript, using the free [Open-Meteo](https://open-meteo.com/) API: **no account and no API key**.
 
+**Live demo:** https://ali1129js.github.io/WeatherReact/  
+Notes on how the code works: [LEARN.md](LEARN.md)
+
 Rebuilt in 2026 (original 2018, AI pair-programmed 2026). The 2018 version used Create React App and OpenWeatherMap with a key committed to the source; this version replaces both.
 
 ## Features
