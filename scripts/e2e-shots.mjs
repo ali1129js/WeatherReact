@@ -78,11 +78,11 @@ async function run(theme, viewport, label) {
   return { ctx, page };
 }
 
-for (const theme of ["light", "dark", "contrast"]) {
+for (const theme of ["khaki", "graphite", "midnight"]) {
   const { ctx } = await run(theme, { width: 1280, height: 900 }, `${theme}-desktop`);
   await ctx.close();
 }
-for (const theme of ["light", "dark", "contrast"]) {
+for (const theme of ["khaki", "graphite", "midnight"]) {
   const { ctx } = await run(theme, { width: 390, height: 844 }, `${theme}-phone`);
   await ctx.close();
 }

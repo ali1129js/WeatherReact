@@ -10,14 +10,17 @@ import { useForecast } from "./hooks/useForecast";
 import { useOnlineStatus } from "./hooks/useOnlineStatus";
 import { useStoredState } from "./hooks/useStoredState";
 import {
+  DEFAULT_MOTION,
   DEFAULT_UNITS,
   KEYS,
   addRecent,
+  motionSchema,
   recentsSchema,
   themeSchema,
   unitsSchema,
 } from "./lib/storage";
-import type { ThemeName } from "./lib/storage";
+import type { MotionName, ThemeName } from "./lib/storage";
+import { MotionToggle } from "./theme/MotionToggle";
 import { ThemeSwitcher } from "./theme/ThemeSwitcher";
 import { applyTheme, preferredTheme } from "./theme/themes";
 
@@ -28,6 +31,7 @@ export interface AppProps {
 
 export function App({ debounceMs }: AppProps) {
   const [theme, setTheme] = useStoredState<ThemeName>(KEYS.theme, themeSchema, preferredTheme());
+  const [motion, setMotion] = useStoredState<MotionName>(KEYS.motion, motionSchema, DEFAULT_MOTION);
   const [units, setUnits] = useStoredState(KEYS.units, unitsSchema, DEFAULT_UNITS);
   const [recents, setRecents] = useStoredState(KEYS.recents, recentsSchema, []);
   const [selected, setSelected] = useState<Place | null>(() => recents[0] ?? null);
@@ -49,7 +53,10 @@ export function App({ debounceMs }: AppProps) {
       <header className="app-header">
         <h1 className="app-title">Weather</h1>
         <div className="controls">
-          <ThemeSwitcher value={theme} onChange={setTheme} />
+          <div className="theme-controls">
+            <ThemeSwitcher value={theme} onChange={setTheme} />
+            <MotionToggle value={motion} onChange={setMotion} />
+          </div>
           <UnitToggle value={units} onChange={setUnits} />
         </div>
       </header>

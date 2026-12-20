@@ -1,57 +1,82 @@
-import type { ThemeName } from "../lib/storage";
+import type { MotionName, ThemeName } from "../lib/storage";
+
+export const GLOSS = {
+  cobalt: "#255CEB",
+  cobaltShine: "#2F6BFF",
+  cobaltDeep: "#1D4ED8",
+  onCobalt: "#FFFFFF",
+  pewter: "#7A8394",
+  onPewter: "#111111",
+  jade: "#00B386",
+  onJade: "#111111",
+  garnet: "#D42D47",
+  onGarnet: "#FFFFFF",
+  saffron: "#FFB000",
+  onSaffron: "#111111",
+  lagoon: "#00C2D1",
+  onLagoon: "#111111",
+} as const;
 
 export interface ThemeTokens {
   bg: string;
   surface: string;
+  surface2: string;
   text: string;
   textMuted: string;
   border: string;
   accent: string;
   onAccent: string;
+  icon: string;
   focus: string;
   danger: string;
 }
 
 export const THEME_LABELS: Readonly<Record<ThemeName, string>> = {
-  light: "Light",
-  dark: "Dark",
-  contrast: "High contrast",
+  khaki: "Khaki",
+  graphite: "Graphite",
+  midnight: "Midnight",
 };
 
-/** Single source of truth for colours: applied as CSS variables, and checked by the contrast tests. */
+/** Single source of truth for Gloss colours: applied as CSS variables, and checked by contrast tests. */
 export const THEMES: Readonly<Record<ThemeName, ThemeTokens>> = {
-  light: {
-    bg: "#eef3f9",
-    surface: "#ffffff",
-    text: "#14202e",
-    textMuted: "#46566a",
-    border: "#66788f",
-    accent: "#1a5ba6",
-    onAccent: "#ffffff",
-    focus: "#0b4a99",
-    danger: "#a11d1d",
+  khaki: {
+    bg: "#D8CDAE",
+    surface: "#EBE4D0",
+    surface2: "#E4DCC0",
+    text: "#2A2418",
+    textMuted: "#554C3E",
+    border: "#6F6550",
+    accent: GLOSS.cobalt,
+    onAccent: GLOSS.onCobalt,
+    icon: "#214BB3",
+    focus: "#214BB3",
+    danger: "#9F2235",
   },
-  dark: {
-    bg: "#0e1621",
-    surface: "#172233",
-    text: "#e8eef7",
-    textMuted: "#a9b8cc",
-    border: "#6c7f9b",
-    accent: "#7ab8e8",
-    onAccent: "#0b1420",
-    focus: "#ffd166",
-    danger: "#ff9d96",
+  graphite: {
+    bg: "#1E2329",
+    surface: "#2A313A",
+    surface2: "#242B33",
+    text: "#E8ECF1",
+    textMuted: "#A7B0BC",
+    border: "#707A8A",
+    accent: GLOSS.cobalt,
+    onAccent: GLOSS.onCobalt,
+    icon: "#8DAEFF",
+    focus: "#8DAEFF",
+    danger: "#F29CA8",
   },
-  contrast: {
-    bg: "#000000",
-    surface: "#000000",
-    text: "#ffffff",
-    textMuted: "#f0f0f0",
-    border: "#ffffff",
-    accent: "#ffe14d",
-    onAccent: "#000000",
-    focus: "#00e5ff",
-    danger: "#ff9090",
+  midnight: {
+    bg: "#1B1428",
+    surface: "#2A2238",
+    surface2: "#241C32",
+    text: "#EDE7F6",
+    textMuted: "#C9C2D6",
+    border: "#7A7288",
+    accent: GLOSS.cobalt,
+    onAccent: GLOSS.onCobalt,
+    icon: "#8DAEFF",
+    focus: "#8DAEFF",
+    danger: "#F29CA8",
   },
 };
 
@@ -61,16 +86,29 @@ export function applyTheme(name: ThemeName, root: HTMLElement = document.documen
   for (const [key, value] of Object.entries(tokens)) {
     root.style.setProperty(`--${key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`, value);
   }
-  root.style.colorScheme = name === "light" ? "light" : "dark";
+  root.style.colorScheme = name === "khaki" ? "light" : "dark";
 }
 
-/** First visit: honour the operating system (more contrast, then dark), otherwise light. */
+/** First visit: honour the operating system (dark -> Graphite, otherwise Khaki). */
 export function preferredTheme(
   match: (q: string) => { matches: boolean } = (q) => window.matchMedia(q),
 ): ThemeName {
-  if (match("(prefers-contrast: more)").matches) return "contrast";
-  if (match("(prefers-color-scheme: dark)").matches) return "dark";
-  return "light";
+  if (match("(prefers-color-scheme: dark)").matches) return "graphite";
+  return "khaki";
+}
+
+export function prefersReducedMotion(
+  match: (q: string) => { matches: boolean } = (q) => window.matchMedia(q),
+): boolean {
+  return match("(prefers-reduced-motion: reduce)").matches;
+}
+
+export function applyMotion(
+  motion: MotionName,
+  root: HTMLElement = document.documentElement,
+  reduced: boolean = prefersReducedMotion(),
+): void {
+  root.dataset.motion = reduced ? "static" : motion;
 }
 
 /* WCAG 2.x relative luminance and contrast ratio. */

@@ -4,23 +4,37 @@ import type { Place } from "../api/schemas";
 import { UNITS } from "./units";
 import type { Units } from "./units";
 
-export const THEME_NAMES = ["light", "dark", "contrast"] as const;
+export const THEME_NAMES = ["khaki", "graphite", "midnight"] as const;
 export type ThemeName = (typeof THEME_NAMES)[number];
+
+export const MOTION_NAMES = ["static", "animated"] as const;
+export type MotionName = (typeof MOTION_NAMES)[number];
 
 export const MAX_RECENT = 5;
 
+const LEGACY_THEMES: Readonly<Record<string, ThemeName>> = {
+  light: "khaki",
+  dark: "graphite",
+};
+
 export const unitsSchema = z.enum(UNITS);
-export const themeSchema = z.enum(THEME_NAMES);
+export const themeSchema: z.ZodType<ThemeName> = z.preprocess(
+  (v) => (typeof v === "string" && v in LEGACY_THEMES ? LEGACY_THEMES[v] : v),
+  z.enum(THEME_NAMES),
+);
+export const motionSchema = z.enum(MOTION_NAMES);
 export const recentsSchema = z.array(placeSchema).max(MAX_RECENT);
 
 /** Versioned keys, so a future shape change can ignore old data instead of crashing on it. */
 export const KEYS = {
   units: "weather.v1.units",
   theme: "weather.v1.theme",
+  motion: "weather.v1.motion",
   recents: "weather.v1.recents",
 } as const;
 
 export const DEFAULT_UNITS: Units = "metric";
+export const DEFAULT_MOTION: MotionName = "static";
 
 /** Reads and validates a value; anything missing, corrupt or of the wrong shape gives the fallback. */
 export function readStored<T>(key: string, schema: z.ZodType<T>, fallback: T): T {
