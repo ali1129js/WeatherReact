@@ -27,6 +27,9 @@ describe("URL builders", () => {
     expect(u.searchParams.get("forecast_days")).toBe(String(FORECAST_DAYS));
     expect(u.searchParams.get("timezone")).toBe("auto");
     expect(u.searchParams.get("daily")).toContain("temperature_2m_max");
+    expect(u.searchParams.get("hourly")).toContain("temperature_2m");
+    expect(u.searchParams.get("hourly")).toContain("weather_code");
+    expect(u.searchParams.get("hourly")).toContain("precipitation_probability");
     expect(u.searchParams.has("temperature_unit")).toBe(false);
   });
 });

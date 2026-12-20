@@ -7,8 +7,16 @@ import { WeatherIcon } from "./WeatherIcon";
 
 export const FORECAST_LENGTH = 5;
 
-export function ForecastList({ forecast, units }: { forecast: Forecast; units: Units }) {
+interface Props {
+  forecast: Forecast;
+  units: Units;
+  selectedDate?: string;
+  onSelectDate?: (date: string) => void;
+}
+
+export function ForecastList({ forecast, units, selectedDate, onSelectDate }: Props) {
   const days = forecast.days.slice(1, 1 + FORECAST_LENGTH);
+  const selectable = forecast.hourly.length > 0 && Boolean(onSelectDate);
   return (
     <section aria-labelledby="forecast-title" className="forecast">
       <h2 id="forecast-title" className="section-title">
@@ -18,8 +26,9 @@ export function ForecastList({ forecast, units }: { forecast: Forecast; units: U
         {days.map((d) => {
           const { weekday, date } = dayLabel(d.date);
           const condition = describeWeather(d.weatherCode);
-          return (
-            <li key={d.date} className="card day">
+          const selected = selectable && selectedDate === d.date;
+          const content = (
+            <>
               <p className="day-name">
                 <span>{weekday}</span> <span className="day-date">{date}</span>
               </p>
@@ -32,6 +41,22 @@ export function ForecastList({ forecast, units }: { forecast: Forecast; units: U
               {d.precipitationChance !== null ? (
                 <p className="day-rain">{Math.round(d.precipitationChance)}% rain</p>
               ) : null}
+            </>
+          );
+          return (
+            <li key={d.date} className={selectable ? "day-item" : "card day"}>
+              {selectable ? (
+                <button
+                  type="button"
+                  className="card day day-button"
+                  aria-pressed={selected}
+                  onClick={() => onSelectDate?.(d.date)}
+                >
+                  {content}
+                </button>
+              ) : (
+                content
+              )}
             </li>
           );
         })}

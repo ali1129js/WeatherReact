@@ -67,6 +67,37 @@ describe("forecastResponseSchema", () => {
     expect(forecastResponseSchema.safeParse(body).success).toBe(false);
   });
 
+  it("maps hourly entries when present and tolerates a missing hourly block or precipitation_probability", () => {
+    const withHourly = forecastResponseSchema.parse(forecastBody());
+    expect(withHourly.hourly).toHaveLength(6);
+    expect(withHourly.hourly[1]).toEqual({
+      time: "2026-10-29T11:00",
+      temperatureC: 13.2,
+      weatherCode: 3,
+      precipitationChance: 10,
+    });
+    expect(withHourly.hourly[2]?.precipitationChance).toBeNull();
+
+    const cachedOld: Partial<ReturnType<typeof forecastBody>> = forecastBody();
+    delete cachedOld.hourly;
+    expect(forecastResponseSchema.parse(cachedOld).hourly).toEqual([]);
+
+    const noProb = forecastBody();
+    const hourlyNoProb = {
+      time: noProb.hourly.time,
+      temperature_2m: noProb.hourly.temperature_2m,
+      weather_code: noProb.hourly.weather_code,
+    };
+    const parsedNoProb = forecastResponseSchema.parse({ ...noProb, hourly: hourlyNoProb });
+    expect(parsedNoProb.hourly.every((h) => h.precipitationChance === null)).toBe(true);
+  });
+
+  it("rejects hourly arrays of different length", () => {
+    const body = forecastBody();
+    body.hourly.temperature_2m.pop();
+    expect(forecastResponseSchema.safeParse(body).success).toBe(false);
+  });
+
   it("rejects a missing current block and a bad is_day flag", () => {
     const noCurrent: Partial<ReturnType<typeof forecastBody>> = forecastBody();
     delete noCurrent.current;

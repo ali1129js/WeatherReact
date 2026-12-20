@@ -37,6 +37,7 @@ export function forecastUrl(place: Pick<Place, "latitude" | "longitude">): strin
     current:
       "temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,is_day",
     daily: "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max",
+    hourly: "temperature_2m,weather_code,precipitation_probability",
     timezone: "auto",
     forecast_days: String(FORECAST_DAYS),
   });

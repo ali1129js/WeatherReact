@@ -44,6 +44,19 @@ export const forecastBody = () => ({
     temperature_2m_min: [7.0, 6.5, 4.0, -0.4, -1.2, 5.5],
     precipitation_probability_max: [10, 80, 65, 40, null, 90],
   },
+  hourly: {
+    time: [
+      "2026-10-29T10:00",
+      "2026-10-29T11:00",
+      "2026-10-29T12:00",
+      "2026-10-29T13:00",
+      "2026-10-30T09:00",
+      "2026-10-30T12:00",
+    ],
+    temperature_2m: [11.2, 13.2, 14.0, 14.6, 8.2, 10.6],
+    weather_code: [3, 3, 2, 61, 61, 80],
+    precipitation_probability: [5, 10, null, 35, 75, 85],
+  },
 });
 
 type Handler = (url: URL, init: RequestInit | undefined) => Response | Promise<Response>;

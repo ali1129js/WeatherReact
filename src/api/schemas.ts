@@ -53,12 +53,39 @@ export interface DayForecast {
   precipitationChance: number | null;
 }
 
+export interface HourlyForecast {
+  /** Local ISO datetime such as "2026-10-29T12:00". */
+  time: string;
+  temperatureC: number;
+  weatherCode: number;
+  /** Percent, or null when missing from the payload. */
+  precipitationChance: number | null;
+}
+
 export interface Forecast {
   timezone: string;
   current: CurrentWeather;
   /** Today first, then the following days. */
   days: DayForecast[];
+  /** Empty when an older cached payload has no hourly block. */
+  hourly: HourlyForecast[];
 }
+
+const hourlyBlockSchema = z
+  .object({
+    time: z.array(z.string()),
+    temperature_2m: z.array(z.number()),
+    weather_code: z.array(z.number().int()),
+    precipitation_probability: z.array(z.number().nullable()).optional(),
+  })
+  .refine(
+    (h) =>
+      h.temperature_2m.length === h.time.length &&
+      h.weather_code.length === h.time.length &&
+      (h.precipitation_probability === undefined ||
+        h.precipitation_probability.length === h.time.length),
+    { message: "hourly arrays differ in length" },
+  );
 
 export const forecastResponseSchema = z
   .object({
@@ -79,6 +106,7 @@ export const forecastResponseSchema = z
       temperature_2m_min: z.array(z.number()),
       precipitation_probability_max: z.array(z.number().nullable()),
     }),
+    hourly: hourlyBlockSchema.optional(),
   })
   .refine(
     ({ daily }) =>
@@ -90,7 +118,7 @@ export const forecastResponseSchema = z
       ].every((a) => a.length === daily.time.length),
     { message: "daily arrays differ in length", path: ["daily"] },
   )
-  .transform(({ timezone, current, daily }): Forecast => {
+  .transform(({ timezone, current, daily, hourly }): Forecast => {
     const days: DayForecast[] = daily.time.map((date, i) => ({
       date,
       weatherCode: daily.weather_code[i] ?? 0,
@@ -98,6 +126,14 @@ export const forecastResponseSchema = z
       minC: daily.temperature_2m_min[i] ?? 0,
       precipitationChance: daily.precipitation_probability_max[i] ?? null,
     }));
+    const hourlyList: HourlyForecast[] = hourly
+      ? hourly.time.map((time, i) => ({
+          time,
+          temperatureC: hourly.temperature_2m[i] ?? 0,
+          weatherCode: hourly.weather_code[i] ?? 0,
+          precipitationChance: hourly.precipitation_probability?.[i] ?? null,
+        }))
+      : [];
     return {
       timezone,
       current: {
@@ -110,5 +146,6 @@ export const forecastResponseSchema = z
         isDay: current.is_day === 1,
       },
       days,
+      hourly: hourlyList,
     };
   });

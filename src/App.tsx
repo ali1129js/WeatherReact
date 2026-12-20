@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { Place } from "./api/schemas";
 import { CurrentConditions } from "./components/CurrentConditions";
 import { ForecastList } from "./components/ForecastList";
+import { HourlyStrip } from "./components/HourlyStrip";
 import { LocateButton } from "./components/LocateButton";
 import { RecentCities } from "./components/RecentCities";
 import { SearchBox } from "./components/SearchBox";
@@ -35,11 +36,13 @@ export function App({ debounceMs }: AppProps) {
   const [units, setUnits] = useStoredState(KEYS.units, unitsSchema, DEFAULT_UNITS);
   const [recents, setRecents] = useStoredState(KEYS.recents, recentsSchema, []);
   const [selected, setSelected] = useState<Place | null>(() => recents[0] ?? null);
+  const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const online = useOnlineStatus();
   const forecast = useForecast(selected);
 
   function choose(place: Place) {
     setSelected(place);
+    setSelectedDate(null);
     setRecents((list) => addRecent(list, place));
   }
 
@@ -88,10 +91,29 @@ export function App({ debounceMs }: AppProps) {
               </button>
             </div>
           ) : (
-            <>
-              <CurrentConditions place={selected} forecast={forecast.data} units={units} />
-              <ForecastList forecast={forecast.data} units={units} />
-            </>
+            (() => {
+              const activeDate =
+                selectedDate && forecast.data.days.some((d) => d.date === selectedDate)
+                  ? selectedDate
+                  : (forecast.data.days[0]?.date ?? "");
+              return (
+                <>
+                  <CurrentConditions place={selected} forecast={forecast.data} units={units} />
+                  <HourlyStrip
+                    forecast={forecast.data}
+                    selectedDate={activeDate}
+                    onSelectDate={setSelectedDate}
+                    units={units}
+                  />
+                  <ForecastList
+                    forecast={forecast.data}
+                    units={units}
+                    selectedDate={activeDate}
+                    onSelectDate={setSelectedDate}
+                  />
+                </>
+              );
+            })()
           )}
         </div>
       </main>
