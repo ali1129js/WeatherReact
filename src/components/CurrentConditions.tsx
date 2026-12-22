@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Forecast, Place } from "../api/schemas";
+import { copyCurrentConditionsText, formatCurrentConditionsText } from "../lib/currentText";
 import { copyForecastText, formatForecastText } from "../lib/forecastText";
 import { hourLabel, placeLabel } from "../lib/format";
 import { formatPrecip, formatWind } from "../lib/units";
@@ -26,6 +27,7 @@ export function CurrentConditions({
   onToggleHome,
 }: Props) {
   const [copied, setCopied] = useState(false);
+  const [copiedCurrent, setCopiedCurrent] = useState(false);
 
   useEffect(() => {
     if (!copied) return;
@@ -33,9 +35,20 @@ export function CurrentConditions({
     return () => clearTimeout(timer);
   }, [copied]);
 
+  useEffect(() => {
+    if (!copiedCurrent) return;
+    const timer = setTimeout(() => setCopiedCurrent(false), 2000);
+    return () => clearTimeout(timer);
+  }, [copiedCurrent]);
+
   async function handleCopy() {
     const ok = await copyForecastText(formatForecastText(place, forecast, units, selectedDate));
     if (ok) setCopied(true);
+  }
+
+  async function handleCopyCurrent() {
+    const ok = await copyCurrentConditionsText(formatCurrentConditionsText(place, forecast, units));
+    if (ok) setCopiedCurrent(true);
   }
   const { current } = forecast;
   const today = forecast.days[0];
@@ -48,6 +61,9 @@ export function CurrentConditions({
           {placeLabel(place)}
         </h2>
         <div className="current-actions">
+          <button type="button" className="button" onClick={() => void handleCopyCurrent()}>
+            {copiedCurrent ? "Copied current" : "Copy"}
+          </button>
           <button type="button" className="button" onClick={() => void handleCopy()}>
             {copied ? "Copied" : "Copy forecast"}
           </button>
@@ -55,7 +71,11 @@ export function CurrentConditions({
             Print
           </button>
           <span className="sr-only" role="status" aria-live="polite">
-            {copied ? "Forecast copied to clipboard" : ""}
+            {copiedCurrent
+              ? "Current conditions copied to clipboard"
+              : copied
+                ? "Forecast copied to clipboard"
+                : ""}
           </span>
           {onToggleHome ? (
             <button
