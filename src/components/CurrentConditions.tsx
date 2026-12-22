@@ -1,4 +1,6 @@
+import { useEffect, useState } from "react";
 import type { Forecast, Place } from "../api/schemas";
+import { copyForecastText, formatForecastText } from "../lib/forecastText";
 import { hourLabel, placeLabel } from "../lib/format";
 import { formatPrecip, formatWind } from "../lib/units";
 import type { Units } from "../lib/units";
@@ -10,11 +12,31 @@ interface Props {
   place: Place;
   forecast: Forecast;
   units: Units;
+  selectedDate?: string;
   isHome?: boolean;
   onToggleHome?: (place: Place) => void;
 }
 
-export function CurrentConditions({ place, forecast, units, isHome = false, onToggleHome }: Props) {
+export function CurrentConditions({
+  place,
+  forecast,
+  units,
+  selectedDate,
+  isHome = false,
+  onToggleHome,
+}: Props) {
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), 2000);
+    return () => clearTimeout(timer);
+  }, [copied]);
+
+  async function handleCopy() {
+    const ok = await copyForecastText(formatForecastText(place, forecast, units, selectedDate));
+    if (ok) setCopied(true);
+  }
   const { current } = forecast;
   const today = forecast.days[0];
   const condition = describeWeather(current.weatherCode);
@@ -25,16 +47,24 @@ export function CurrentConditions({ place, forecast, units, isHome = false, onTo
         <h2 id="current-title" className="place">
           {placeLabel(place)}
         </h2>
-        {onToggleHome ? (
-          <button
-            type="button"
-            className="button home-toggle"
-            aria-pressed={isHome}
-            onClick={() => onToggleHome(place)}
-          >
-            {isHome ? "Clear home" : "Set as home"}
+        <div className="current-actions">
+          <button type="button" className="button" onClick={() => void handleCopy()}>
+            {copied ? "Copied" : "Copy forecast"}
           </button>
-        ) : null}
+          <span className="sr-only" role="status" aria-live="polite">
+            {copied ? "Forecast copied to clipboard" : ""}
+          </span>
+          {onToggleHome ? (
+            <button
+              type="button"
+              className="button home-toggle"
+              aria-pressed={isHome}
+              onClick={() => onToggleHome(place)}
+            >
+              {isHome ? "Clear home" : "Set as home"}
+            </button>
+          ) : null}
+        </div>
       </div>
       <div className="current-main">
         <WeatherIcon kind={condition.icon} night={!current.isDay} size={72} />

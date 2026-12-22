@@ -151,6 +151,7 @@ export function App({ debounceMs }: AppProps) {
                     place={selected}
                     forecast={forecast.data}
                     units={units}
+                    selectedDate={activeDate}
                     isHome={home?.id === selected.id}
                     onToggleHome={toggleHome}
                   />
