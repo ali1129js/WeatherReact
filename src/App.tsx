@@ -24,6 +24,7 @@ import {
 } from "./lib/storage";
 import type { MotionName, ThemeName } from "./lib/storage";
 import { downloadPrefsBackup, parsePrefsBackup } from "./lib/prefsBackup";
+import { SHORTCUTS, resolveShortcut } from "./lib/shortcuts";
 import { parseUrlState, syncUrlState } from "./lib/urlState";
 import { MotionToggle } from "./theme/MotionToggle";
 import { ThemeSwitcher } from "./theme/ThemeSwitcher";
@@ -65,6 +66,9 @@ export function App({ debounceMs }: AppProps) {
   });
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const openerRef = useRef<HTMLElement | null>(null);
+  const closeShortcutsRef = useRef<HTMLButtonElement>(null);
   const importInputRef = useRef<HTMLInputElement>(null);
   const [backupNotice, setBackupNotice] = useState<{ kind: "ok" | "error"; text: string } | null>(
     null,
@@ -152,31 +156,52 @@ export function App({ debounceMs }: AppProps) {
     syncUrlState({ city: selected?.name ?? pendingUrlCity, unit: units });
   }, [selected, pendingUrlCity, units]);
 
-  useEffect(() => {
-    function isEditableTarget(target: EventTarget | null): boolean {
-      if (!(target instanceof HTMLElement)) return false;
-      const tag = target.tagName;
-      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return true;
-      if (target.isContentEditable) return true;
-      return target.closest('[contenteditable="true"], [contenteditable=""]') !== null;
+  function openShortcuts() {
+    openerRef.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setShortcutsOpen(true);
+  }
+
+  function closeShortcuts() {
+    setShortcutsOpen(false);
+    const opener = openerRef.current;
+    openerRef.current = null;
+    if (opener && opener.isConnected) {
+      window.setTimeout(() => opener.focus(), 0);
     }
+  }
 
+  useEffect(() => {
+    if (shortcutsOpen) {
+      closeShortcutsRef.current?.focus();
+    }
+  }, [shortcutsOpen]);
+
+  useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
-      if (isEditableTarget(event.target)) return;
-
-      if (event.key === "/") {
+      if (event.key === "Escape" && shortcutsOpen) {
+        event.preventDefault();
+        closeShortcuts();
+        return;
+      }
+      const action = resolveShortcut(event);
+      if (!action) return;
+      if (action === "focus-search") {
         event.preventDefault();
         searchInputRef.current?.focus();
-      } else if (event.key === "u" || event.key === "U") {
+      } else if (action === "toggle-units") {
         event.preventDefault();
         setUnits((prev) => (prev === "metric" ? "imperial" : "metric"));
+      } else if (action === "toggle-help") {
+        event.preventDefault();
+        if (shortcutsOpen) closeShortcuts();
+        else openShortcuts();
       }
     }
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [setUnits]);
+  }, [setUnits, shortcutsOpen]);
 
   return (
     <div className="app">
@@ -191,6 +216,16 @@ export function App({ debounceMs }: AppProps) {
             <MotionToggle value={motion} onChange={setMotion} />
           </div>
           <UnitToggle value={units} onChange={setUnits} />
+          <button
+            type="button"
+            className="button"
+            aria-label="Keyboard shortcuts"
+            aria-haspopup="dialog"
+            aria-expanded={shortcutsOpen}
+            onClick={openShortcuts}
+          >
+            ?
+          </button>
         </div>
       </header>
 
@@ -310,6 +345,39 @@ export function App({ debounceMs }: AppProps) {
         (CC BY 4.0). No account, no API key. Nothing is sent except the city you search for, or your
         location rounded to about 1 km if you ask for it.
       </footer>
+      {shortcutsOpen ? (
+        <div
+          className="shortcuts-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="shortcuts-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) closeShortcuts();
+          }}
+        >
+          <div className="shortcuts-dialog">
+            <h2 id="shortcuts-title">Keyboard shortcuts</h2>
+            <dl>
+              {SHORTCUTS.map((item) => (
+                <div key={item.key}>
+                  <dt>
+                    <kbd>{item.key}</kbd>
+                  </dt>
+                  <dd>{item.description}</dd>
+                </div>
+              ))}
+            </dl>
+            <button
+              ref={closeShortcutsRef}
+              type="button"
+              className="button"
+              onClick={closeShortcuts}
+            >
+              Close
+            </button>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
