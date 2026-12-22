@@ -23,6 +23,7 @@ import {
   unitsSchema,
 } from "./lib/storage";
 import type { MotionName, ThemeName } from "./lib/storage";
+import { downloadPrefsBackup, parsePrefsBackup } from "./lib/prefsBackup";
 import { parseUrlState, syncUrlState } from "./lib/urlState";
 import { MotionToggle } from "./theme/MotionToggle";
 import { ThemeSwitcher } from "./theme/ThemeSwitcher";
@@ -64,6 +65,10 @@ export function App({ debounceMs }: AppProps) {
   });
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const importInputRef = useRef<HTMLInputElement>(null);
+  const [backupNotice, setBackupNotice] = useState<{ kind: "ok" | "error"; text: string } | null>(
+    null,
+  );
   const online = useOnlineStatus();
   const forecast = useForecast(selected);
 
@@ -72,6 +77,42 @@ export function App({ debounceMs }: AppProps) {
     setSelected(place);
     setSelectedDate(null);
     setRecents((list) => addRecent(list, place));
+  }
+
+  function handleExportPrefs() {
+    downloadPrefsBackup({ home, recents, unit: units });
+    setBackupNotice({ kind: "ok", text: "Preferences exported." });
+  }
+
+  async function handleImportPrefs(file: File | undefined) {
+    if (!file) return;
+    let raw: string;
+    if (typeof file.text === "function") {
+      raw = await file.text();
+    } else {
+      raw = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result ?? ""));
+        reader.onerror = () => reject(new Error("Read failed"));
+        reader.readAsText(file);
+      });
+    }
+    const parsed = parsePrefsBackup(raw);
+    if (!parsed.ok) {
+      setBackupNotice({ kind: "error", text: `Import failed: ${parsed.error}` });
+      return;
+    }
+    setHome(parsed.data.home);
+    setRecents(parsed.data.recents);
+    setUnits(parsed.data.unit);
+    if (parsed.data.home) {
+      setSelected(parsed.data.home);
+      setSelectedDate(null);
+    }
+    setBackupNotice({
+      kind: "ok",
+      text: parsed.migrated ? "Legacy preferences migrated and imported." : "Preferences imported.",
+    });
   }
 
   function toggleHome(place: Place) {
@@ -167,12 +208,43 @@ export function App({ debounceMs }: AppProps) {
         />
         {/* Not added to recent cities: the location is never stored. */}
         <LocateButton onLocate={setSelected} />
-        <RecentCities
-          places={recents}
-          selectedId={selected?.id ?? null}
-          homeId={home?.id ?? null}
-          onSelect={choose}
-        />
+        <div className="recent-row">
+          <RecentCities
+            places={recents}
+            selectedId={selected?.id ?? null}
+            homeId={home?.id ?? null}
+            onSelect={choose}
+          />
+          <div className="prefs-backup" aria-label="Preferences backup">
+            <button type="button" className="button" onClick={handleExportPrefs}>
+              Export prefs
+            </button>
+            <button
+              type="button"
+              className="button"
+              onClick={() => importInputRef.current?.click()}
+            >
+              Import prefs
+            </button>
+            <input
+              ref={importInputRef}
+              type="file"
+              accept="application/json,.json"
+              aria-label="Import preferences file"
+              style={{ display: "none" }}
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = "";
+                void handleImportPrefs(file);
+              }}
+            />
+            {backupNotice ? (
+              <p role={backupNotice.kind === "error" ? "alert" : "status"} className="small">
+                {backupNotice.text}
+              </p>
+            ) : null}
+          </div>
+        </div>
 
         <div aria-live="polite" className="results">
           {selected === null ? (
