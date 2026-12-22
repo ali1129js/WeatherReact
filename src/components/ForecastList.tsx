@@ -1,4 +1,5 @@
 import type { Forecast } from "../api/schemas";
+import { downloadForecastCsv } from "../lib/forecastCsv";
 import { dayLabel } from "../lib/format";
 import type { Units } from "../lib/units";
 import { describeWeather } from "../lib/weatherCodes";
@@ -61,6 +62,19 @@ export function ForecastList({ forecast, units, selectedDate, onSelectDate }: Pr
           );
         })}
       </ol>
+      <div
+        className="forecast-actions"
+        style={{ marginTop: "0.75rem", display: "flex", justifyContent: "flex-end" }}
+      >
+        <button
+          type="button"
+          className="copy-btn"
+          onClick={() => downloadForecastCsv(days, units)}
+          disabled={days.length === 0}
+        >
+          Export CSV
+        </button>
+      </div>
     </section>
   );
 }
