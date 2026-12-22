@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Place } from "./api/schemas";
 import { CurrentConditions } from "./components/CurrentConditions";
 import { ForecastList } from "./components/ForecastList";
@@ -39,6 +39,7 @@ export function App({ debounceMs }: AppProps) {
   const [home, setHome] = useStoredState<Place | null>(KEYS.home, homeSchema, null);
   const [selected, setSelected] = useState<Place | null>(() => home ?? recents[0] ?? null);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const online = useOnlineStatus();
   const forecast = useForecast(selected);
 
@@ -53,6 +54,32 @@ export function App({ debounceMs }: AppProps) {
   }
 
   useEffect(() => applyTheme(theme), [theme]);
+
+  useEffect(() => {
+    function isEditableTarget(target: EventTarget | null): boolean {
+      if (!(target instanceof HTMLElement)) return false;
+      const tag = target.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return true;
+      if (target.isContentEditable) return true;
+      return target.closest('[contenteditable="true"], [contenteditable=""]') !== null;
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (isEditableTarget(event.target)) return;
+
+      if (event.key === "/") {
+        event.preventDefault();
+        searchInputRef.current?.focus();
+      } else if (event.key === "u" || event.key === "U") {
+        event.preventDefault();
+        setUnits((prev) => (prev === "metric" ? "imperial" : "metric"));
+      }
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [setUnits]);
 
   return (
     <div className="app">
@@ -77,7 +104,11 @@ export function App({ debounceMs }: AppProps) {
       ) : null}
 
       <main id="main" tabIndex={-1} className="app-main">
-        <SearchBox onSelect={choose} {...(debounceMs !== undefined ? { debounceMs } : {})} />
+        <SearchBox
+          onSelect={choose}
+          inputRef={searchInputRef}
+          {...(debounceMs !== undefined ? { debounceMs } : {})}
+        />
         {/* Not added to recent cities: the location is never stored. */}
         <LocateButton onLocate={setSelected} />
         <RecentCities

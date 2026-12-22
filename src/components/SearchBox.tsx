@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import type { KeyboardEvent } from "react";
+import type { KeyboardEvent, RefObject } from "react";
 import type { Place } from "../api/schemas";
 import { useCitySearch, MIN_QUERY_LENGTH } from "../hooks/useCitySearch";
 import { placeLabel } from "../lib/format";
@@ -7,9 +7,10 @@ import { placeLabel } from "../lib/format";
 interface Props {
   onSelect: (place: Place) => void;
   debounceMs?: number;
+  inputRef?: RefObject<HTMLInputElement | null>;
 }
 
-export function SearchBox({ onSelect, debounceMs }: Props) {
+export function SearchBox({ onSelect, debounceMs, inputRef }: Props) {
   const uid = useId();
   const listId = `${uid}-list`;
   const statusId = `${uid}-status`;
@@ -63,7 +64,9 @@ export function SearchBox({ onSelect, debounceMs }: Props) {
         Search for a city
       </label>
       <input
+        ref={inputRef}
         id={`${uid}-input`}
+        aria-keyshortcuts="/"
         type="search"
         role="combobox"
         autoComplete="off"
