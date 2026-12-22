@@ -10,18 +10,32 @@ interface Props {
   place: Place;
   forecast: Forecast;
   units: Units;
+  isHome?: boolean;
+  onToggleHome?: (place: Place) => void;
 }
 
-export function CurrentConditions({ place, forecast, units }: Props) {
+export function CurrentConditions({ place, forecast, units, isHome = false, onToggleHome }: Props) {
   const { current } = forecast;
   const today = forecast.days[0];
   const condition = describeWeather(current.weatherCode);
 
   return (
     <section aria-labelledby="current-title" className="card current">
-      <h2 id="current-title" className="place">
-        {placeLabel(place)}
-      </h2>
+      <div className="current-header">
+        <h2 id="current-title" className="place">
+          {placeLabel(place)}
+        </h2>
+        {onToggleHome ? (
+          <button
+            type="button"
+            className="button home-toggle"
+            aria-pressed={isHome}
+            onClick={() => onToggleHome(place)}
+          >
+            {isHome ? "Clear home" : "Set as home"}
+          </button>
+        ) : null}
+      </div>
       <div className="current-main">
         <WeatherIcon kind={condition.icon} night={!current.isDay} size={72} />
         <div>

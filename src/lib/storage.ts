@@ -24,6 +24,7 @@ export const themeSchema: z.ZodType<ThemeName> = z.preprocess(
 );
 export const motionSchema = z.enum(MOTION_NAMES);
 export const recentsSchema = z.array(placeSchema).max(MAX_RECENT);
+export const homeSchema = placeSchema.nullable();
 
 /** Versioned keys, so a future shape change can ignore old data instead of crashing on it. */
 export const KEYS = {
@@ -31,6 +32,7 @@ export const KEYS = {
   theme: "weather.v1.theme",
   motion: "weather.v1.motion",
   recents: "weather.v1.recents",
+  home: "weather.v1.home",
 } as const;
 
 export const DEFAULT_UNITS: Units = "metric";

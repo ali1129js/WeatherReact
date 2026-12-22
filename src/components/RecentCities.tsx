@@ -4,10 +4,11 @@ import { placeLabel } from "../lib/format";
 interface Props {
   places: readonly Place[];
   selectedId: number | null;
+  homeId?: number | null;
   onSelect: (p: Place) => void;
 }
 
-export function RecentCities({ places, selectedId, onSelect }: Props) {
+export function RecentCities({ places, selectedId, homeId = null, onSelect }: Props) {
   if (places.length === 0) return null;
   return (
     <section aria-labelledby="recent-title" className="recent">
@@ -26,6 +27,7 @@ export function RecentCities({ places, selectedId, onSelect }: Props) {
             >
               {p.name}
               {p.country ? <span className="chip-country">{p.country}</span> : null}
+              {homeId === p.id ? <span className="chip-home">Home</span> : null}
             </button>
           </li>
         ))}

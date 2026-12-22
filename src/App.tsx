@@ -15,6 +15,7 @@ import {
   DEFAULT_UNITS,
   KEYS,
   addRecent,
+  homeSchema,
   motionSchema,
   recentsSchema,
   themeSchema,
@@ -35,7 +36,8 @@ export function App({ debounceMs }: AppProps) {
   const [motion, setMotion] = useStoredState<MotionName>(KEYS.motion, motionSchema, DEFAULT_MOTION);
   const [units, setUnits] = useStoredState(KEYS.units, unitsSchema, DEFAULT_UNITS);
   const [recents, setRecents] = useStoredState(KEYS.recents, recentsSchema, []);
-  const [selected, setSelected] = useState<Place | null>(() => recents[0] ?? null);
+  const [home, setHome] = useStoredState<Place | null>(KEYS.home, homeSchema, null);
+  const [selected, setSelected] = useState<Place | null>(() => home ?? recents[0] ?? null);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const online = useOnlineStatus();
   const forecast = useForecast(selected);
@@ -44,6 +46,10 @@ export function App({ debounceMs }: AppProps) {
     setSelected(place);
     setSelectedDate(null);
     setRecents((list) => addRecent(list, place));
+  }
+
+  function toggleHome(place: Place) {
+    setHome((prev) => (prev?.id === place.id ? null : place));
   }
 
   useEffect(() => applyTheme(theme), [theme]);
@@ -74,7 +80,12 @@ export function App({ debounceMs }: AppProps) {
         <SearchBox onSelect={choose} {...(debounceMs !== undefined ? { debounceMs } : {})} />
         {/* Not added to recent cities: the location is never stored. */}
         <LocateButton onLocate={setSelected} />
-        <RecentCities places={recents} selectedId={selected?.id ?? null} onSelect={choose} />
+        <RecentCities
+          places={recents}
+          selectedId={selected?.id ?? null}
+          homeId={home?.id ?? null}
+          onSelect={choose}
+        />
 
         <div aria-live="polite" className="results">
           {selected === null ? (
@@ -86,9 +97,16 @@ export function App({ debounceMs }: AppProps) {
           ) : forecast.isError ? (
             <div role="alert" className="card error">
               <p>The forecast for {selected.name} could not be loaded.</p>
-              <button type="button" className="button" onClick={() => void forecast.refetch()}>
-                Try again
-              </button>
+              <div className="error-actions">
+                <button type="button" className="button" onClick={() => void forecast.refetch()}>
+                  Try again
+                </button>
+                {home?.id === selected.id ? (
+                  <button type="button" className="button" onClick={() => setHome(null)}>
+                    Clear home
+                  </button>
+                ) : null}
+              </div>
             </div>
           ) : (
             (() => {
@@ -98,7 +116,13 @@ export function App({ debounceMs }: AppProps) {
                   : (forecast.data.days[0]?.date ?? "");
               return (
                 <>
-                  <CurrentConditions place={selected} forecast={forecast.data} units={units} />
+                  <CurrentConditions
+                    place={selected}
+                    forecast={forecast.data}
+                    units={units}
+                    isHome={home?.id === selected.id}
+                    onToggleHome={toggleHome}
+                  />
                   <HourlyStrip
                     forecast={forecast.data}
                     selectedDate={activeDate}
