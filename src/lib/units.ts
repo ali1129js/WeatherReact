@@ -31,3 +31,12 @@ export function spokenTemp(c: number, units: Units): string {
   const n = whole(convertTemp(c, units));
   return `${n} degrees ${units === "imperial" ? "Fahrenheit" : "Celsius"}`;
 }
+
+export const mmToInch = (mm: number): number => mm / 25.4;
+
+/** Precipitation amount: millimetres with at most one decimal, or inches with two decimals. */
+export function formatPrecip(mm: number, units: Units): string {
+  if (units === "imperial") return mmToInch(mm).toFixed(2) + " in";
+  const rounded = Math.round(mm * 10) / 10;
+  return (Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1)) + " mm";
+}

@@ -51,6 +51,11 @@ export interface DayForecast {
   minC: number;
   /** Percent, or null when the model has no value for that day. */
   precipitationChance: number | null;
+  /** Total precipitation in millimetres, or null when the payload has none. */
+  precipitationMm: number | null;
+  /** Local ISO datetime such as "2026-10-29T06:58", or null when missing (older cached payloads). */
+  sunrise: string | null;
+  sunset: string | null;
 }
 
 export interface HourlyForecast {
@@ -105,6 +110,9 @@ export const forecastResponseSchema = z
       temperature_2m_max: z.array(z.number()),
       temperature_2m_min: z.array(z.number()),
       precipitation_probability_max: z.array(z.number().nullable()),
+      precipitation_sum: z.array(z.number().nullable()).optional(),
+      sunrise: z.array(z.string().nullable()).optional(),
+      sunset: z.array(z.string().nullable()).optional(),
     }),
     hourly: hourlyBlockSchema.optional(),
   })
@@ -115,6 +123,7 @@ export const forecastResponseSchema = z
         daily.temperature_2m_max,
         daily.temperature_2m_min,
         daily.precipitation_probability_max,
+        ...[daily.precipitation_sum, daily.sunrise, daily.sunset].filter((a) => a !== undefined),
       ].every((a) => a.length === daily.time.length),
     { message: "daily arrays differ in length", path: ["daily"] },
   )
@@ -125,6 +134,9 @@ export const forecastResponseSchema = z
       maxC: daily.temperature_2m_max[i] ?? 0,
       minC: daily.temperature_2m_min[i] ?? 0,
       precipitationChance: daily.precipitation_probability_max[i] ?? null,
+      precipitationMm: daily.precipitation_sum?.[i] ?? null,
+      sunrise: daily.sunrise?.[i] ?? null,
+      sunset: daily.sunset?.[i] ?? null,
     }));
     const hourlyList: HourlyForecast[] = hourly
       ? hourly.time.map((time, i) => ({

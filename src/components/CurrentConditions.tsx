@@ -1,6 +1,6 @@
 import type { Forecast, Place } from "../api/schemas";
-import { placeLabel } from "../lib/format";
-import { formatWind } from "../lib/units";
+import { hourLabel, placeLabel } from "../lib/format";
+import { formatPrecip, formatWind } from "../lib/units";
 import type { Units } from "../lib/units";
 import { describeWeather } from "../lib/weatherCodes";
 import { Temp } from "./Temp";
@@ -46,6 +46,33 @@ export function CurrentConditions({ place, forecast, units }: Props) {
           <dt>Wind</dt>
           <dd>{formatWind(current.windKmh, units)}</dd>
         </div>
+        {today && (today.precipitationChance !== null || today.precipitationMm !== null) ? (
+          <div>
+            <dt>Precipitation</dt>
+            <dd>
+              {[
+                today.precipitationChance !== null
+                  ? Math.round(today.precipitationChance) + "% chance"
+                  : null,
+                today.precipitationMm !== null ? formatPrecip(today.precipitationMm, units) : null,
+              ]
+                .filter((part): part is string => part !== null)
+                .join(", ")}
+            </dd>
+          </div>
+        ) : null}
+        {today?.sunrise ? (
+          <div>
+            <dt>Sunrise</dt>
+            <dd>{hourLabel(today.sunrise)}</dd>
+          </div>
+        ) : null}
+        {today?.sunset ? (
+          <div>
+            <dt>Sunset</dt>
+            <dd>{hourLabel(today.sunset)}</dd>
+          </div>
+        ) : null}
         {today ? (
           <div>
             <dt>Today</dt>

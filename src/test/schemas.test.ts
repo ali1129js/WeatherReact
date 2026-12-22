@@ -54,7 +54,28 @@ describe("forecastResponseSchema", () => {
       maxC: 11,
       minC: 6.5,
       precipitationChance: 80,
+      precipitationMm: 5.2,
+      sunrise: "2026-10-30T07:00",
+      sunset: "2026-10-30T16:53",
     });
+  });
+
+  it("tolerates a payload without precipitation_sum, sunrise or sunset (older cached data)", () => {
+    const body = forecastBody() as unknown as { daily: Record<string, unknown> };
+    delete body.daily.precipitation_sum;
+    delete body.daily.sunrise;
+    delete body.daily.sunset;
+    const day = forecastResponseSchema.parse(body).days[0];
+    expect(day?.precipitationMm).toBeNull();
+    expect(day?.sunrise).toBeNull();
+    expect(day?.sunset).toBeNull();
+  });
+
+  it("keeps null entries as null and rejects sun arrays of the wrong length", () => {
+    const body = forecastBody();
+    expect(forecastResponseSchema.parse(body).days[4]?.precipitationMm).toBeNull();
+    body.daily.sunrise.pop();
+    expect(forecastResponseSchema.safeParse(body).success).toBe(false);
   });
 
   it("keeps a null precipitation chance as null", () => {

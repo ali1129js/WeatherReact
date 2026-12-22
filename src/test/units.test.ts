@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { cToF, formatTemp, formatWind, kmhToMph, spokenTemp, tempUnitLabel } from "../lib/units";
+import {
+  cToF,
+  formatPrecip,
+  formatTemp,
+  formatWind,
+  kmhToMph,
+  spokenTemp,
+  tempUnitLabel,
+} from "../lib/units";
 import { describeWeather } from "../lib/weatherCodes";
 import { dayLabel, parseDay, placeLabel } from "../lib/format";
 
@@ -54,5 +62,18 @@ describe("formatting", () => {
     const d = parseDay("2026-11-01");
     expect([d.getFullYear(), d.getMonth(), d.getDate()]).toEqual([2026, 10, 1]);
     expect(dayLabel("2026-11-01")).toEqual({ weekday: "Sun", date: "1 Nov" });
+  });
+});
+
+describe("formatPrecip (WX-05)", () => {
+  it("shows millimetres with at most one decimal", () => {
+    expect(formatPrecip(0, "metric")).toBe("0 mm");
+    expect(formatPrecip(5.24, "metric")).toBe("5.2 mm");
+    expect(formatPrecip(12, "metric")).toBe("12 mm");
+  });
+
+  it("shows inches with two decimals in imperial", () => {
+    expect(formatPrecip(25.4, "imperial")).toBe("1.00 in");
+    expect(formatPrecip(5.2, "imperial")).toBe("0.20 in");
   });
 });
