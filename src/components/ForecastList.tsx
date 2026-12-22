@@ -1,5 +1,6 @@
 import type { Forecast } from "../api/schemas";
 import { downloadForecastCsv } from "../lib/forecastCsv";
+import { downloadForecastMarkdown } from "../lib/forecastMarkdown";
 import { dayLabel } from "../lib/format";
 import type { Units } from "../lib/units";
 import { describeWeather } from "../lib/weatherCodes";
@@ -11,11 +12,12 @@ export const FORECAST_LENGTH = 5;
 interface Props {
   forecast: Forecast;
   units: Units;
+  cityName?: string;
   selectedDate?: string;
   onSelectDate?: (date: string) => void;
 }
 
-export function ForecastList({ forecast, units, selectedDate, onSelectDate }: Props) {
+export function ForecastList({ forecast, units, cityName, selectedDate, onSelectDate }: Props) {
   const days = forecast.days.slice(1, 1 + FORECAST_LENGTH);
   const selectable = forecast.hourly.length > 0 && Boolean(onSelectDate);
   return (
@@ -64,8 +66,16 @@ export function ForecastList({ forecast, units, selectedDate, onSelectDate }: Pr
       </ol>
       <div
         className="forecast-actions"
-        style={{ marginTop: "0.75rem", display: "flex", justifyContent: "flex-end" }}
+        style={{ marginTop: "0.75rem", display: "flex", justifyContent: "flex-end", gap: "0.5rem" }}
       >
+        <button
+          type="button"
+          className="copy-btn"
+          onClick={() => downloadForecastMarkdown(days, units, cityName)}
+          disabled={days.length === 0}
+        >
+          Download .md
+        </button>
         <button
           type="button"
           className="copy-btn"
