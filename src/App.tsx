@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { searchPlaces } from "./api/openMeteo";
 import type { Place } from "./api/schemas";
 import { CurrentConditions } from "./components/CurrentConditions";
 import { ForecastList } from "./components/ForecastList";
@@ -22,6 +23,7 @@ import {
   unitsSchema,
 } from "./lib/storage";
 import type { MotionName, ThemeName } from "./lib/storage";
+import { parseUrlState, syncUrlState } from "./lib/urlState";
 import { MotionToggle } from "./theme/MotionToggle";
 import { ThemeSwitcher } from "./theme/ThemeSwitcher";
 import { applyTheme, preferredTheme } from "./theme/themes";
@@ -34,16 +36,39 @@ export interface AppProps {
 export function App({ debounceMs }: AppProps) {
   const [theme, setTheme] = useStoredState<ThemeName>(KEYS.theme, themeSchema, preferredTheme());
   const [motion, setMotion] = useStoredState<MotionName>(KEYS.motion, motionSchema, DEFAULT_MOTION);
-  const [units, setUnits] = useStoredState(KEYS.units, unitsSchema, DEFAULT_UNITS);
+  const [initialUrl] = useState(() => parseUrlState(window.location.search));
+  const [units, setUnits] = useStoredState(
+    KEYS.units,
+    unitsSchema,
+    initialUrl.unit ?? DEFAULT_UNITS,
+  );
   const [recents, setRecents] = useStoredState(KEYS.recents, recentsSchema, []);
   const [home, setHome] = useStoredState<Place | null>(KEYS.home, homeSchema, null);
-  const [selected, setSelected] = useState<Place | null>(() => home ?? recents[0] ?? null);
+  const [selected, setSelected] = useState<Place | null>(() => {
+    const urlCity = initialUrl.city?.toLowerCase();
+    if (urlCity) {
+      if (home && home.name.toLowerCase() === urlCity) return home;
+      const fromRecents = recents.find((p) => p.name.toLowerCase() === urlCity);
+      if (fromRecents) return fromRecents;
+      return null;
+    }
+    return home ?? recents[0] ?? null;
+  });
+  const [pendingUrlCity, setPendingUrlCity] = useState<string | null>(() => {
+    const urlCity = initialUrl.city;
+    if (!urlCity) return null;
+    const lower = urlCity.toLowerCase();
+    if (home && home.name.toLowerCase() === lower) return null;
+    if (recents.some((p) => p.name.toLowerCase() === lower)) return null;
+    return urlCity;
+  });
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const online = useOnlineStatus();
   const forecast = useForecast(selected);
 
   function choose(place: Place) {
+    setPendingUrlCity(null);
     setSelected(place);
     setSelectedDate(null);
     setRecents((list) => addRecent(list, place));
@@ -54,6 +79,37 @@ export function App({ debounceMs }: AppProps) {
   }
 
   useEffect(() => applyTheme(theme), [theme]);
+
+  useEffect(() => {
+    if (initialUrl.unit) {
+      setUnits(initialUrl.unit);
+    }
+  }, [initialUrl.unit, setUnits]);
+
+  useEffect(() => {
+    if (!pendingUrlCity) return;
+    const controller = new AbortController();
+    void searchPlaces(pendingUrlCity, controller.signal)
+      .then((places) => {
+        if (controller.signal.aborted) return;
+        const first = places[0];
+        if (first) {
+          setSelected(first);
+          setSelectedDate(null);
+        }
+        setPendingUrlCity(null);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setPendingUrlCity(null);
+        }
+      });
+    return () => controller.abort();
+  }, [pendingUrlCity]);
+
+  useEffect(() => {
+    syncUrlState({ city: selected?.name ?? pendingUrlCity, unit: units });
+  }, [selected, pendingUrlCity, units]);
 
   useEffect(() => {
     function isEditableTarget(target: EventTarget | null): boolean {

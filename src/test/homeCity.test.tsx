@@ -26,6 +26,7 @@ function renderApp() {
     ...view,
     remount: () => {
       view.unmount();
+      window.history.replaceState(null, "", "/");
       return render(
         <QueryClientProvider client={createQueryClient(false)}>
           <App debounceMs={60} />
@@ -87,6 +88,7 @@ describe("home city (WX-06)", () => {
     // Clear recents too and remount: starts blank
     localStorage.removeItem(KEYS.recents);
     second.unmount();
+    window.history.replaceState(null, "", "/");
     renderApp();
     expect(screen.getByText("Search for a city to see its weather.")).toBeInTheDocument();
   });
