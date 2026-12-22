@@ -592,3 +592,39 @@ input {
   gap: 0.5rem;
   margin-top: 0.5rem;
 }
+
+@media print {
+  .skip-link,
+  .app-header .controls,
+  .search,
+  .locate,
+  .recent,
+  .current-actions,
+  .hourly-today,
+  .banner,
+  .app-footer,
+  .no-print {
+    display: none !important;
+  }
+
+  body,
+  .app {
+    background: #fff !important;
+    color: #000 !important;
+  }
+
+  .card {
+    background: #fff !important;
+    color: #000 !important;
+    box-shadow: none !important;
+    border: 1px solid #ccc !important;
+  }
+
+  .hourly,
+  .hourly-strip,
+  .hour-tile,
+  .day-item {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}

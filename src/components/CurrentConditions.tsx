@@ -51,6 +51,9 @@ export function CurrentConditions({
           <button type="button" className="button" onClick={() => void handleCopy()}>
             {copied ? "Copied" : "Copy forecast"}
           </button>
+          <button type="button" className="button" onClick={() => window.print()}>
+            Print
+          </button>
           <span className="sr-only" role="status" aria-live="polite">
             {copied ? "Forecast copied to clipboard" : ""}
           </span>
