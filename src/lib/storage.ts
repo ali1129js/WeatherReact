@@ -63,3 +63,8 @@ export function writeStored(key: string, value: unknown): void {
 export function addRecent(list: readonly Place[], place: Place): Place[] {
   return [place, ...list.filter((p) => p.id !== place.id)].slice(0, MAX_RECENT);
 }
+
+/** WX-23: removes only the place with this id from the recent list; the others keep their order. */
+export function removeRecent(list: readonly Place[], id: number): Place[] {
+  return list.filter((p) => p.id !== id);
+}

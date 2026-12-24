@@ -20,6 +20,7 @@ import {
   homeSchema,
   motionSchema,
   recentsSchema,
+  removeRecent,
   themeSchema,
   unitsSchema,
 } from "./lib/storage";
@@ -251,6 +252,7 @@ export function App({ debounceMs }: AppProps) {
             homeId={home?.id ?? null}
             onSelect={choose}
             onClear={() => setRecents([])}
+            onRemove={(p) => setRecents((list) => removeRecent(list, p.id))}
           />
           <div className="prefs-backup" aria-label="Preferences backup">
             <button type="button" className="button" onClick={handleExportPrefs}>
