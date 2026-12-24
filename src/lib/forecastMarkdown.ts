@@ -54,3 +54,16 @@ export function downloadForecastMarkdown(
   a.remove();
   URL.revokeObjectURL(url);
 }
+
+/**WX-24: copies the forecast Markdown to the clipboard. Returns false if the clipboard is unavailable or refuses.*/
+export async function copyForecastMarkdown(text: string): Promise<boolean> {
+  if (typeof navigator === "undefined" || !navigator.clipboard?.writeText) {
+    return false;
+  }
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    return false;
+  }
+}

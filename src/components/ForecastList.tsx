@@ -1,6 +1,11 @@
+import { useEffect, useRef, useState } from "react";
 import type { Forecast } from "../api/schemas";
 import { downloadForecastCsv } from "../lib/forecastCsv";
-import { downloadForecastMarkdown } from "../lib/forecastMarkdown";
+import {
+  copyForecastMarkdown,
+  downloadForecastMarkdown,
+  forecastToMarkdown,
+} from "../lib/forecastMarkdown";
 import { dayLabel } from "../lib/format";
 import type { Units } from "../lib/units";
 import { describeWeather } from "../lib/weatherCodes";
@@ -20,6 +25,22 @@ interface Props {
 export function ForecastList({ forecast, units, cityName, selectedDate, onSelectDate }: Props) {
   const days = forecast.days.slice(1, 1 + FORECAST_LENGTH);
   const selectable = forecast.hourly.length > 0 && Boolean(onSelectDate);
+  const [mdCopyState, setMdCopyState] = useState<"idle" | "copied" | "failed">("idle");
+  const mdCopyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (mdCopyTimer.current !== null) clearTimeout(mdCopyTimer.current);
+    };
+  }, []);
+
+  // WX-24: copy exactly the Markdown that Download .md saves for the days shown.
+  async function handleCopyMarkdown() {
+    const ok = await copyForecastMarkdown(forecastToMarkdown(days, units, cityName));
+    setMdCopyState(ok ? "copied" : "failed");
+    if (mdCopyTimer.current !== null) clearTimeout(mdCopyTimer.current);
+    mdCopyTimer.current = setTimeout(() => setMdCopyState("idle"), 2000);
+  }
   return (
     <section aria-labelledby="forecast-title" className="forecast">
       <h2 id="forecast-title" className="section-title">
@@ -68,6 +89,21 @@ export function ForecastList({ forecast, units, cityName, selectedDate, onSelect
         className="forecast-actions"
         style={{ marginTop: "0.75rem", display: "flex", justifyContent: "flex-end", gap: "0.5rem" }}
       >
+        <button
+          type="button"
+          className="copy-btn"
+          onClick={() => void handleCopyMarkdown()}
+          disabled={days.length === 0}
+        >
+          {mdCopyState === "copied" ? "Copied" : "Copy as Markdown"}
+        </button>
+        <span className="sr-only" role="status" aria-live="polite">
+          {mdCopyState === "copied"
+            ? "Forecast Markdown copied to clipboard"
+            : mdCopyState === "failed"
+              ? "Could not copy the forecast Markdown"
+              : ""}
+        </span>
         <button
           type="button"
           className="copy-btn"
