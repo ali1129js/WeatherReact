@@ -2,6 +2,8 @@ import type { Forecast } from "../api/schemas";
 import { dayLabel, hourLabel, hoursForDay } from "../lib/format";
 import type { Units } from "../lib/units";
 import { describeWeather } from "../lib/weatherCodes";
+import { summarizeHours } from "../lib/hourlySummary";
+import { tempUnitLabel } from "../lib/units";
 import { Temp } from "./Temp";
 import { WeatherIcon } from "./WeatherIcon";
 
@@ -18,6 +20,8 @@ export function HourlyStrip({ forecast, selectedDate, onSelectDate, units }: Pro
   const today = forecast.days[0]?.date ?? "";
   const isToday = selectedDate === today;
   const hours = hoursForDay(forecast, selectedDate);
+  const summary = summarizeHours(hours, units);
+  const unit = tempUnitLabel(units);
   if (hours.length === 0) return null;
 
   const heading = isToday
@@ -39,6 +43,36 @@ export function HourlyStrip({ forecast, selectedDate, onSelectDate, units }: Pro
           </button>
         ) : null}
       </div>
+      {summary ? (
+        <dl
+          className="week-summary-grid hourly-summary"
+          data-testid="hourly-summary"
+          aria-label="Hourly summary"
+        >
+          <div>
+            <dt>Warmest hour</dt>
+            <dd data-testid="hourly-warmest">
+              {summary.warmest.temp}
+              {unit} at {summary.warmest.time}
+            </dd>
+          </div>
+          <div>
+            <dt>Coldest hour</dt>
+            <dd data-testid="hourly-coldest">
+              {summary.coldest.temp}
+              {unit} at {summary.coldest.time}
+            </dd>
+          </div>
+          <div>
+            <dt>Highest rain chance</dt>
+            <dd data-testid="hourly-rainiest">
+              {summary.rainiest
+                ? summary.rainiest.chance + "% at " + summary.rainiest.time
+                : "No rain data"}
+            </dd>
+          </div>
+        </dl>
+      ) : null}
       <ol className="hourly-strip" aria-label={heading}>
         {hours.map((h) => {
           const condition = describeWeather(h.weatherCode);
