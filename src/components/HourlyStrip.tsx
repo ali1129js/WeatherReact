@@ -4,7 +4,11 @@ import { dayLabel, hourLabel, hoursForDay } from "../lib/format";
 import type { Units } from "../lib/units";
 import { describeWeather } from "../lib/weatherCodes";
 import { summarizeHours } from "../lib/hourlySummary";
-import { hourlyToMarkdown } from "../lib/hourlyMarkdown";
+import {
+  downloadHourlyMarkdown,
+  hourlyMarkdownFilename,
+  hourlyToMarkdown,
+} from "../lib/hourlyMarkdown";
 import { copyForecastMarkdown } from "../lib/forecastMarkdown";
 import { tempUnitLabel } from "../lib/units";
 import { Temp } from "./Temp";
@@ -22,6 +26,8 @@ interface Props {
 export function HourlyStrip({ forecast, selectedDate, onSelectDate, units, cityName }: Props) {
   const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
   const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // WX-26: download confirmation shown in the same polite status as the copy result.
+  const [downloaded, setDownloaded] = useState(false);
 
   useEffect(() => {
     return () => {
@@ -42,9 +48,19 @@ export function HourlyStrip({ forecast, selectedDate, onSelectDate, units, cityN
   async function handleCopyHourly() {
     const md = hourlyToMarkdown(hours, { cityName, date: selectedDate, isToday, units });
     const ok = await copyForecastMarkdown(md);
+    setDownloaded(false);
     setCopyState(ok ? "copied" : "failed");
     if (copyTimer.current !== null) clearTimeout(copyTimer.current);
     copyTimer.current = setTimeout(() => setCopyState("idle"), 2000);
+  }
+
+  // WX-26: save exactly the Markdown that "Copy hourly as Markdown" copies.
+  function handleDownloadHourly() {
+    const md = hourlyToMarkdown(hours, { cityName, date: selectedDate, isToday, units });
+    downloadHourlyMarkdown(md, hourlyMarkdownFilename(cityName, selectedDate));
+    if (copyTimer.current !== null) clearTimeout(copyTimer.current);
+    setCopyState("idle");
+    setDownloaded(true);
   }
 
   const heading = isToday
@@ -69,6 +85,14 @@ export function HourlyStrip({ forecast, selectedDate, onSelectDate, units, cityN
           >
             {copyState === "copied" ? "Copied" : "Copy hourly as Markdown"}
           </button>
+          <button
+            type="button"
+            className="copy-btn hourly-download"
+            onClick={handleDownloadHourly}
+            disabled={hours.length === 0}
+          >
+            Download hourly .md
+          </button>
           {!isToday && today ? (
             <button type="button" className="chip hourly-today" onClick={() => onSelectDate(today)}>
               Back to Today
@@ -79,7 +103,9 @@ export function HourlyStrip({ forecast, selectedDate, onSelectDate, units, cityN
               ? "Hourly Markdown copied to clipboard"
               : copyState === "failed"
                 ? "Could not copy the hourly Markdown"
-                : ""}
+                : downloaded
+                  ? "Hourly Markdown downloaded"
+                  : ""}
           </span>
         </div>
       </div>

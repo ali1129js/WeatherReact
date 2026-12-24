@@ -56,3 +56,29 @@ export function hourlyToMarkdown(
   }
   return `${lines.join("\n")}\n`;
 }
+
+/**
+ * WX-26: file name for the hourly Markdown download, e.g. hourly-new-york-2026-10-30.md.
+ * The city is trimmed, lower-cased and spaces become dashes; without a city it is hourly-YYYY-MM-DD.md.
+ */
+export function hourlyMarkdownFilename(cityName: string | undefined, date: string): string {
+  const slug = (cityName ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, "-")
+    .replace(/[\\/:*?"<>|]/g, "");
+  return slug ? `hourly-${slug}-${date}.md` : `hourly-${date}.md`;
+}
+
+/** WX-26: saves the given hourly Markdown text as a .md file. */
+export function downloadHourlyMarkdown(markdown: string, filename: string): void {
+  const blob = new Blob([markdown], { type: "text/markdown;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
