@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { searchPlaces } from "./api/openMeteo";
 import type { Place } from "./api/schemas";
 import { CurrentConditions } from "./components/CurrentConditions";
-import { ForecastList } from "./components/ForecastList";
+import { ForecastList, FORECAST_LENGTH } from "./components/ForecastList";
+import { WeekSummary } from "./components/WeekSummary";
 import { HourlyStrip } from "./components/HourlyStrip";
 import { LocateButton } from "./components/LocateButton";
 import { RecentCities } from "./components/RecentCities";
@@ -322,6 +323,10 @@ export function App({ debounceMs }: AppProps) {
                     forecast={forecast.data}
                     selectedDate={activeDate}
                     onSelectDate={setSelectedDate}
+                    units={units}
+                  />
+                  <WeekSummary
+                    days={forecast.data.days.slice(1, 1 + FORECAST_LENGTH)}
                     units={units}
                   />
                   <ForecastList
