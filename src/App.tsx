@@ -327,6 +327,7 @@ export function App({ debounceMs }: AppProps) {
                     selectedDate={activeDate}
                     onSelectDate={setSelectedDate}
                     units={units}
+                    cityName={selected.name}
                   />
                   <WeekSummary
                     days={forecast.data.days.slice(1, 1 + FORECAST_LENGTH)}

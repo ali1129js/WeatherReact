@@ -1,8 +1,11 @@
+import { useEffect, useRef, useState } from "react";
 import type { Forecast } from "../api/schemas";
 import { dayLabel, hourLabel, hoursForDay } from "../lib/format";
 import type { Units } from "../lib/units";
 import { describeWeather } from "../lib/weatherCodes";
 import { summarizeHours } from "../lib/hourlySummary";
+import { hourlyToMarkdown } from "../lib/hourlyMarkdown";
+import { copyForecastMarkdown } from "../lib/forecastMarkdown";
 import { tempUnitLabel } from "../lib/units";
 import { Temp } from "./Temp";
 import { WeatherIcon } from "./WeatherIcon";
@@ -12,9 +15,20 @@ interface Props {
   selectedDate: string;
   onSelectDate: (date: string) => void;
   units: Units;
+  /** WX-25: city named in the copied hourly Markdown heading. */
+  cityName?: string;
 }
 
-export function HourlyStrip({ forecast, selectedDate, onSelectDate, units }: Props) {
+export function HourlyStrip({ forecast, selectedDate, onSelectDate, units, cityName }: Props) {
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
+  const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimer.current !== null) clearTimeout(copyTimer.current);
+    };
+  }, []);
+
   if (forecast.hourly.length === 0) return null;
 
   const today = forecast.days[0]?.date ?? "";
@@ -23,6 +37,15 @@ export function HourlyStrip({ forecast, selectedDate, onSelectDate, units }: Pro
   const summary = summarizeHours(hours, units);
   const unit = tempUnitLabel(units);
   if (hours.length === 0) return null;
+
+  // WX-25: copy the hours shown for the selected day as a Markdown table.
+  async function handleCopyHourly() {
+    const md = hourlyToMarkdown(hours, { cityName, date: selectedDate, isToday, units });
+    const ok = await copyForecastMarkdown(md);
+    setCopyState(ok ? "copied" : "failed");
+    if (copyTimer.current !== null) clearTimeout(copyTimer.current);
+    copyTimer.current = setTimeout(() => setCopyState("idle"), 2000);
+  }
 
   const heading = isToday
     ? "Hourly — Today"
@@ -37,11 +60,28 @@ export function HourlyStrip({ forecast, selectedDate, onSelectDate, units }: Pro
         <h2 id="hourly-title" className="section-title">
           {heading}
         </h2>
-        {!isToday && today ? (
-          <button type="button" className="chip hourly-today" onClick={() => onSelectDate(today)}>
-            Back to Today
+        <div className="hourly-actions" style={{ display: "flex", gap: "0.5rem" }}>
+          <button
+            type="button"
+            className="copy-btn"
+            onClick={() => void handleCopyHourly()}
+            disabled={hours.length === 0}
+          >
+            {copyState === "copied" ? "Copied" : "Copy hourly as Markdown"}
           </button>
-        ) : null}
+          {!isToday && today ? (
+            <button type="button" className="chip hourly-today" onClick={() => onSelectDate(today)}>
+              Back to Today
+            </button>
+          ) : null}
+          <span className="sr-only" role="status" aria-live="polite">
+            {copyState === "copied"
+              ? "Hourly Markdown copied to clipboard"
+              : copyState === "failed"
+                ? "Could not copy the hourly Markdown"
+                : ""}
+          </span>
+        </div>
       </div>
       {summary ? (
         <dl
