@@ -6,15 +6,24 @@ interface Props {
   selectedId: number | null;
   homeId?: number | null;
   onSelect: (p: Place) => void;
+  /** WX-22: empties the saved recent list. The home city is stored separately and stays. */
+  onClear?: () => void;
 }
 
-export function RecentCities({ places, selectedId, homeId = null, onSelect }: Props) {
+export function RecentCities({ places, selectedId, homeId = null, onSelect, onClear }: Props) {
   if (places.length === 0) return null;
   return (
     <section aria-labelledby="recent-title" className="recent">
-      <h2 id="recent-title" className="section-title">
-        Recent cities
-      </h2>
+      <div className="recent-head">
+        <h2 id="recent-title" className="section-title">
+          Recent cities
+        </h2>
+        {onClear ? (
+          <button type="button" className="button recent-clear-btn" onClick={onClear}>
+            Clear recent
+          </button>
+        ) : null}
+      </div>
       <ul className="chips">
         {places.map((p) => (
           <li key={p.id}>

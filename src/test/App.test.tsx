@@ -228,8 +228,9 @@ describe("units and recent cities", () => {
     renderApp();
     const names = ["Aa", "Bb", "Cc", "Dd", "Ee", "Ff"];
     for (const n of names) await searchAndPick(user, n, new RegExp(`^${n},`));
+    // Only the city chips; the section also holds the "Clear recent" button (WX-22).
     const recents = within(
-      await screen.findByRole("region", { name: "Recent cities" }),
+      within(await screen.findByRole("region", { name: "Recent cities" })).getByRole("list"),
     ).getAllByRole("button");
     expect(recents.map((b) => b.getAttribute("aria-label"))).toEqual(
       ["Ff", "Ee", "Dd", "Cc", "Bb"].map((n) => `${n}, Berlin, Testland`),

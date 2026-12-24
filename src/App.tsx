@@ -250,6 +250,7 @@ export function App({ debounceMs }: AppProps) {
             selectedId={selected?.id ?? null}
             homeId={home?.id ?? null}
             onSelect={choose}
+            onClear={() => setRecents([])}
           />
           <div className="prefs-backup" aria-label="Preferences backup">
             <button type="button" className="button" onClick={handleExportPrefs}>
