@@ -292,7 +292,7 @@ export function App({ debounceMs }: AppProps) {
             <p role="status" className="empty">
               Loading the forecast for {selected.name}…
             </p>
-          ) : forecast.isError ? (
+          ) : forecast.isError && forecast.data === undefined ? (
             <div role="alert" className="card error">
               <p>The forecast for {selected.name} could not be loaded.</p>
               <div className="error-actions">
@@ -321,6 +321,9 @@ export function App({ debounceMs }: AppProps) {
                     selectedDate={activeDate}
                     isHome={home?.id === selected.id}
                     onToggleHome={toggleHome}
+                    onRefresh={() => void forecast.refetch()}
+                    isRefreshing={forecast.isFetching}
+                    refreshFailed={forecast.isRefetchError}
                   />
                   <HourlyStrip
                     forecast={forecast.data}

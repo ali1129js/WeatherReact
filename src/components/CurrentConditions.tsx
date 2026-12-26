@@ -16,6 +16,10 @@ interface Props {
   selectedDate?: string;
   isHome?: boolean;
   onToggleHome?: (place: Place) => void;
+  /** WX-27: refetch the selected city's forecast. */
+  onRefresh?: () => void;
+  isRefreshing?: boolean;
+  refreshFailed?: boolean;
 }
 
 export function CurrentConditions({
@@ -25,6 +29,9 @@ export function CurrentConditions({
   selectedDate,
   isHome = false,
   onToggleHome,
+  onRefresh,
+  isRefreshing = false,
+  refreshFailed = false,
 }: Props) {
   const [copied, setCopied] = useState(false);
   const [copiedCurrent, setCopiedCurrent] = useState(false);
@@ -149,7 +156,23 @@ export function CurrentConditions({
             </dd>
           </div>
         ) : null}
+        <div>
+          <dt>Updated</dt>
+          <dd>{hourLabel(current.time)}</dd>
+        </div>
       </dl>
+      {onRefresh ? (
+        <div className="current-refresh">
+          <button type="button" className="button" onClick={onRefresh} disabled={isRefreshing}>
+            {isRefreshing ? "Refreshing..." : "Refresh"}
+          </button>
+          <p className="small" aria-live="polite">
+            {refreshFailed && !isRefreshing
+              ? "The refresh failed. Showing the last loaded forecast."
+              : ""}
+          </p>
+        </div>
+      ) : null}
     </section>
   );
 }
