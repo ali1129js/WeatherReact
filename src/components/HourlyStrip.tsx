@@ -4,6 +4,7 @@ import { dayLabel, hourLabel, hoursForDay } from "../lib/format";
 import type { Units } from "../lib/units";
 import { describeWeather } from "../lib/weatherCodes";
 import { summarizeHours } from "../lib/hourlySummary";
+import { rainWindowsText } from "../lib/rainWindows";
 import {
   downloadHourlyMarkdown,
   hourlyMarkdownFilename,
@@ -139,6 +140,9 @@ export function HourlyStrip({ forecast, selectedDate, onSelectDate, units, cityN
           </div>
         </dl>
       ) : null}
+      <p className="hourly-rain-windows" data-testid="hourly-rain-windows">
+        {rainWindowsText(hours)}
+      </p>
       <ol className="hourly-strip" aria-label={heading}>
         {hours.map((h) => {
           const condition = describeWeather(h.weatherCode);
