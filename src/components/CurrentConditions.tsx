@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { Forecast, Place } from "../api/schemas";
 import { copyCurrentConditionsText, formatCurrentConditionsText } from "../lib/currentText";
+import { daylightMinutes, formatDaylight } from "../lib/daylight";
 import { copyForecastText, formatForecastText } from "../lib/forecastText";
 import { hourLabel, placeLabel } from "../lib/format";
 import { formatPrecip, formatWind } from "../lib/units";
@@ -59,6 +60,8 @@ export function CurrentConditions({
   }
   const { current } = forecast;
   const today = forecast.days[0];
+  // WX-28: daylight length of today, hidden when a sun time is missing.
+  const daylight = daylightMinutes(today?.sunrise, today?.sunset);
   const condition = describeWeather(current.weatherCode);
 
   return (
@@ -145,6 +148,12 @@ export function CurrentConditions({
           <div>
             <dt>Sunset</dt>
             <dd>{hourLabel(today.sunset)}</dd>
+          </div>
+        ) : null}
+        {daylight !== null ? (
+          <div>
+            <dt>Daylight</dt>
+            <dd>{formatDaylight(daylight)}</dd>
           </div>
         ) : null}
         {today ? (
