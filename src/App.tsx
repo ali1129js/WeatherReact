@@ -67,6 +67,55 @@ export function App({ debounceMs }: AppProps) {
     return urlCity;
   });
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
+  const [linkError, setLinkError] = useState<{
+    city: string;
+    kind: "missing" | "failed";
+  } | null>(null);
+  const [retryingLink, setRetryingLink] = useState(false);
+  const retryController = useRef<AbortController | null>(null);
+  const fallbackRef = useRef<Place | null>(null);
+
+  useEffect(() => {
+    fallbackRef.current = home ?? recents[0] ?? null;
+  }, [home, recents]);
+
+  useEffect(() => () => retryController.current?.abort(), []);
+
+  function clearLinkError() {
+    retryController.current?.abort();
+    retryController.current = null;
+    setRetryingLink(false);
+    setLinkError(null);
+  }
+
+  function retryLink() {
+    if (!linkError || retryController.current) return;
+    const city = linkError.city;
+    const controller = new AbortController();
+    retryController.current = controller;
+    setRetryingLink(true);
+    void searchPlaces(city, controller.signal)
+      .then((places) => {
+        if (controller.signal.aborted) return;
+        const first = places[0];
+        if (first) {
+          setSelected(first);
+          setSelectedDate(null);
+          setLinkError(null);
+        } else {
+          setLinkError({ city, kind: "missing" });
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setLinkError({ city, kind: "failed" });
+      })
+      .finally(() => {
+        if (retryController.current === controller) {
+          retryController.current = null;
+          setRetryingLink(false);
+        }
+      });
+  }
   const searchInputRef = useRef<HTMLInputElement>(null);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const openerRef = useRef<HTMLElement | null>(null);
@@ -79,6 +128,7 @@ export function App({ debounceMs }: AppProps) {
   const forecast = useForecast(selected);
 
   function choose(place: Place) {
+    clearLinkError();
     setPendingUrlCity(null);
     setSelected(place);
     setSelectedDate(null);
@@ -108,6 +158,8 @@ export function App({ debounceMs }: AppProps) {
       setBackupNotice({ kind: "error", text: `Import failed: ${parsed.error}` });
       return;
     }
+    clearLinkError();
+    setPendingUrlCity(null);
     setHome(parsed.data.home);
     setRecents(parsed.data.recents);
     setUnits(parsed.data.unit);
@@ -143,11 +195,16 @@ export function App({ debounceMs }: AppProps) {
         if (first) {
           setSelected(first);
           setSelectedDate(null);
+        } else {
+          setSelected(fallbackRef.current);
+          setLinkError({ city: pendingUrlCity, kind: "missing" });
         }
         setPendingUrlCity(null);
       })
       .catch(() => {
         if (!controller.signal.aborted) {
+          setSelected(fallbackRef.current);
+          setLinkError({ city: pendingUrlCity, kind: "failed" });
           setPendingUrlCity(null);
         }
       });
@@ -244,7 +301,13 @@ export function App({ debounceMs }: AppProps) {
           {...(debounceMs !== undefined ? { debounceMs } : {})}
         />
         {/* Not added to recent cities: the location is never stored. */}
-        <LocateButton onLocate={setSelected} />
+        <LocateButton
+          onLocate={(place) => {
+            clearLinkError();
+            setPendingUrlCity(null);
+            setSelected(place);
+          }}
+        />
         <div className="recent-row">
           <RecentCities
             places={recents}
@@ -284,6 +347,33 @@ export function App({ debounceMs }: AppProps) {
             ) : null}
           </div>
         </div>
+
+        {linkError ? (
+          <div role="alert" className="card error">
+            <p>
+              {linkError.kind === "missing"
+                ? 'Could not find the city "' +
+                  linkError.city +
+                  '" from this link. Search for another city.'
+                : 'Could not look up the city "' + linkError.city + '" from this link.'}
+            </p>
+            <div className="error-actions">
+              {linkError.kind === "failed" ? (
+                <button
+                  type="button"
+                  className="button"
+                  onClick={retryLink}
+                  disabled={retryingLink}
+                >
+                  Try again
+                </button>
+              ) : null}
+              <button type="button" className="button" onClick={clearLinkError}>
+                Dismiss
+              </button>
+            </div>
+          </div>
+        ) : null}
 
         <div aria-live="polite" className="results">
           {selected === null ? (
