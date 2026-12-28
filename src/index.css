@@ -571,6 +571,23 @@ input {
     var(--gloss-shadow);
 }
 
+.current-local-time {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.5rem;
+  margin: 0.75rem 0 0;
+}
+
+.current-local-time dt {
+  font-weight: 600;
+}
+
+.current-local-time dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
 .current-header {
   display: flex;
   flex-wrap: wrap;

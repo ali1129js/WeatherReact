@@ -7,6 +7,7 @@ import { hourLabel, placeLabel } from "../lib/format";
 import { formatPrecip, formatWind } from "../lib/units";
 import type { Units } from "../lib/units";
 import { describeWeather } from "../lib/weatherCodes";
+import { LocalTime } from "./LocalTime";
 import { Temp } from "./Temp";
 import { WeatherIcon } from "./WeatherIcon";
 
@@ -99,6 +100,7 @@ export function CurrentConditions({
           ) : null}
         </div>
       </div>
+      <LocalTime timeZone={forecast.timezone} />
       <div className="current-main">
         <WeatherIcon kind={condition.icon} night={!current.isDay} size={72} />
         <div>
