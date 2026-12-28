@@ -98,18 +98,19 @@ const FORECAST: Forecast = {
 };
 
 describe("CurrentConditions local time (WX-31)", () => {
+  let originalTz: string | undefined;
+
   beforeEach(() => {
     vi.useFakeTimers();
     vi.setSystemTime(winter);
-    const original = Intl.DateTimeFormat.prototype.resolvedOptions;
-    vi.spyOn(Intl.DateTimeFormat.prototype, "resolvedOptions").mockImplementation(function (
-      this: Intl.DateTimeFormat,
-    ) {
-      return { ...original.call(this), timeZone: "Europe/Berlin" };
-    });
+    // Pin the device time zone; CI runners use UTC.
+    originalTz = process.env.TZ;
+    process.env.TZ = "Europe/Berlin";
   });
 
   afterEach(() => {
+    if (originalTz === undefined) delete process.env.TZ;
+    else process.env.TZ = originalTz;
     vi.restoreAllMocks();
     vi.useRealTimers();
     vi.unstubAllGlobals();
