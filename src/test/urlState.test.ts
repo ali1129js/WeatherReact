@@ -6,14 +6,23 @@ describe("urlState", () => {
     expect(parseUrlState("?city=Berlin&unit=imperial")).toEqual({
       city: "Berlin",
       unit: "imperial",
+      id: null,
+      lat: null,
+      lon: null,
     });
     expect(parseUrlState("?city=%20Tokyo%20&unit=c")).toEqual({
       city: "Tokyo",
       unit: "metric",
+      id: null,
+      lat: null,
+      lon: null,
     });
     expect(parseUrlState("?unit=f")).toEqual({
       city: null,
       unit: "imperial",
+      id: null,
+      lat: null,
+      lon: null,
     });
   });
 
@@ -21,8 +30,11 @@ describe("urlState", () => {
     expect(parseUrlState("?city=%20%20&unit=kelvin")).toEqual({
       city: null,
       unit: null,
+      id: null,
+      lat: null,
+      lon: null,
     });
-    expect(parseUrlState("")).toEqual({ city: null, unit: null });
+    expect(parseUrlState("")).toEqual({ city: null, unit: null, id: null, lat: null, lon: null });
   });
 
   it("serializes city and unit while preserving unrelated query params", () => {

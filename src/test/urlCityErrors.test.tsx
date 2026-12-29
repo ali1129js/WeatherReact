@@ -48,7 +48,7 @@ describe("WX-30 city links that cannot be opened", () => {
     expect(
       await screen.findByRole("heading", { level: 2, name: "Berlin, Berlin, Germany" }),
     ).toBeInTheDocument();
-    await waitFor(() => expect(urlCity()).toBe("Berlin"));
+    await waitFor(() => expect(urlCity()).toBe("Atlantis")); // WX-33: a failed link keeps its parameters
     expect(saved()).toEqual(before);
   });
 
@@ -59,7 +59,7 @@ describe("WX-30 city links that cannot be opened", () => {
     expect(alert).toHaveTextContent('Could not find the city "<b>Atlantis</b>" from this link.');
     expect(alert.querySelector("b")).toBeNull();
     expect(screen.getByText("Search for a city to see its weather.")).toBeInTheDocument();
-    await waitFor(() => expect(urlCity()).toBeNull());
+    await waitFor(() => expect(urlCity()).toBe("<b>Atlantis</b>")); // WX-33: a failed link keeps its parameters
   });
 
   it("falls back to the most recent city and opens the linked city after a retry", async () => {
@@ -85,7 +85,7 @@ describe("WX-30 city links that cannot be opened", () => {
     expect(
       await screen.findByRole("heading", { level: 2, name: "Bern, Bern, Switzerland" }),
     ).toBeInTheDocument();
-    await waitFor(() => expect(urlCity()).toBe("Bern"));
+    await waitFor(() => expect(urlCity()).toBe("Berlin")); // WX-33: a failed link keeps its parameters
 
     await user.click(within(alert).getByRole("button", { name: "Try again" }));
     await waitFor(() =>
@@ -124,7 +124,7 @@ describe("WX-30 city links that cannot be opened", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(
       'Could not look up the city "Atlantis" from this link.',
     );
-    expect(urlCity()).toBe("Berlin");
+    expect(urlCity()).toBe("Atlantis"); // WX-33: a failed link keeps its parameters
     expect(saved()).toEqual(before);
   });
 

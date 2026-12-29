@@ -27,6 +27,7 @@ import {
 import type { MotionName, ThemeName } from "./lib/storage";
 import { downloadPrefsBackup, parsePrefsBackup } from "./lib/prefsBackup";
 import { SHORTCUTS, resolveShortcut } from "./lib/shortcuts";
+import { LOCATION_PLACE_ID } from "./lib/geolocation";
 import { parseUrlState, syncUrlState } from "./lib/urlState";
 import { MotionToggle } from "./theme/MotionToggle";
 import { ThemeSwitcher } from "./theme/ThemeSwitcher";
@@ -48,9 +49,26 @@ export function App({ debounceMs }: AppProps) {
   );
   const [recents, setRecents] = useStoredState(KEYS.recents, recentsSchema, []);
   const [home, setHome] = useStoredState<Place | null>(KEYS.home, homeSchema, null);
+  // WX-33: a link with a place id names one exact place, even when cities share a name.
+  const linkPlaceId = initialUrl.city !== null ? initialUrl.id : null;
   const [selected, setSelected] = useState<Place | null>(() => {
     const urlCity = initialUrl.city?.toLowerCase();
     if (urlCity) {
+      if (linkPlaceId !== null) {
+        if (home && home.id === linkPlaceId) return home;
+        const saved = recents.find((p) => p.id === linkPlaceId);
+        if (saved) return saved;
+        if (initialUrl.lat !== null && initialUrl.lon !== null) {
+          return {
+            id: linkPlaceId,
+            name: initialUrl.city ?? "",
+            latitude: initialUrl.lat,
+            longitude: initialUrl.lon,
+            country: null,
+            admin1: null,
+          };
+        }
+      }
       if (home && home.name.toLowerCase() === urlCity) return home;
       const fromRecents = recents.find((p) => p.name.toLowerCase() === urlCity);
       if (fromRecents) return fromRecents;
@@ -61,6 +79,11 @@ export function App({ debounceMs }: AppProps) {
   const [pendingUrlCity, setPendingUrlCity] = useState<string | null>(() => {
     const urlCity = initialUrl.city;
     if (!urlCity) return null;
+    if (linkPlaceId !== null) {
+      if (home && home.id === linkPlaceId) return null;
+      if (recents.some((p) => p.id === linkPlaceId)) return null;
+      if (initialUrl.lat !== null && initialUrl.lon !== null) return null;
+    }
     const lower = urlCity.toLowerCase();
     if (home && home.name.toLowerCase() === lower) return null;
     if (recents.some((p) => p.name.toLowerCase() === lower)) return null;
@@ -211,9 +234,23 @@ export function App({ debounceMs }: AppProps) {
     return () => controller.abort();
   }, [pendingUrlCity]);
 
+  // WX-33: while a link is being looked up or could not be opened, keep its parameters unchanged.
+  const keepLinkParams = pendingUrlCity !== null || linkError !== null;
   useEffect(() => {
-    syncUrlState({ city: selected?.name ?? pendingUrlCity, unit: units });
-  }, [selected, pendingUrlCity, units]);
+    if (keepLinkParams) {
+      syncUrlState({ city: pendingUrlCity ?? linkError?.city ?? null, unit: units });
+      return;
+    }
+    const isLocation = selected?.id === LOCATION_PLACE_ID;
+    syncUrlState({
+      city: selected?.name ?? null,
+      unit: units,
+      place:
+        selected && !isLocation
+          ? { id: selected.id, latitude: selected.latitude, longitude: selected.longitude }
+          : null,
+    });
+  }, [selected, pendingUrlCity, units, keepLinkParams, linkError]);
 
   function openShortcuts() {
     openerRef.current =
