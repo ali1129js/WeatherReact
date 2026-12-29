@@ -516,7 +516,10 @@ input {
   padding: 0.15rem 0.75rem;
   font-size: 0.85rem;
 }
+/* WX-32: position relative keeps the absolutely positioned screen-reader text of the
+   hour tiles inside this scroll container, so it cannot widen the page. */
 .hourly-strip {
+  position: relative;
   display: flex;
   gap: 0.6rem;
   margin: 0;

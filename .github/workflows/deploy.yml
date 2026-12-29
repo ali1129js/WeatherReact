@@ -29,9 +29,33 @@ jobs:
         with:
           path: dist
 
+  # Browser tests (WX-32) with playwright-core and the runner's Chrome. Open-Meteo is mocked with
+  # fixed fixtures, so the tests do not depend on the live service. Deployment waits for this job.
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CHROME: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Check that Chrome is installed
+        run: google-chrome --version
+      - run: npm run build
+      - run: npm run e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: e2e-screenshots
+          path: e2e-screenshots
+
   deploy:
     if: github.event_name != 'pull_request'
-    needs: ci
+    needs: [ci, e2e]
     runs-on: ubuntu-latest
     permissions:
       pages: write
