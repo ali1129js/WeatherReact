@@ -56,6 +56,9 @@ export interface DayForecast {
   /** Local ISO datetime such as "2026-10-29T06:58", or null when missing (older cached payloads). */
   sunrise: string | null;
   sunset: string | null;
+  /** Maximum wind gust in km/h; missing or null in older cached forecasts. */
+  windGustMaxKmh?: number | null;
+  uvIndexMax?: number | null;
 }
 
 export interface HourlyForecast {
@@ -92,6 +95,15 @@ const hourlyBlockSchema = z
     { message: "hourly arrays differ in length" },
   );
 
+/** WX-34: missing or unreadable gust and UV values must not hide the rest of the forecast. */
+const optionalDailyNumbers = z.unknown().optional();
+
+function optionalNumber(values: unknown, index: number): number | null {
+  if (!Array.isArray(values)) return null;
+  const value: unknown = values[index];
+  return typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : null;
+}
+
 export const forecastResponseSchema = z
   .object({
     timezone: z.string(),
@@ -113,6 +125,8 @@ export const forecastResponseSchema = z
       precipitation_sum: z.array(z.number().nullable()).optional(),
       sunrise: z.array(z.string().nullable()).optional(),
       sunset: z.array(z.string().nullable()).optional(),
+      wind_gusts_10m_max: optionalDailyNumbers,
+      uv_index_max: optionalDailyNumbers,
     }),
     hourly: hourlyBlockSchema.optional(),
   })
@@ -137,6 +151,12 @@ export const forecastResponseSchema = z
       precipitationMm: daily.precipitation_sum?.[i] ?? null,
       sunrise: daily.sunrise?.[i] ?? null,
       sunset: daily.sunset?.[i] ?? null,
+      ...(daily.wind_gusts_10m_max !== undefined
+        ? { windGustMaxKmh: optionalNumber(daily.wind_gusts_10m_max, i) }
+        : {}),
+      ...(daily.uv_index_max !== undefined
+        ? { uvIndexMax: optionalNumber(daily.uv_index_max, i) }
+        : {}),
     }));
     const hourlyList: HourlyForecast[] = hourly
       ? hourly.time.map((time, i) => ({

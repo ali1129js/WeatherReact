@@ -1,3 +1,6 @@
+import { forecastUrl } from "../api/openMeteo";
+import { forecastResponseSchema } from "../api/schemas";
+import { forecastBody } from "./fixtures";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { runInNewContext } from "node:vm";
@@ -107,6 +110,31 @@ describe("public/sw.js", () => {
     await expect(
       w.dispatch("https://api.open-meteo.com/v1/forecast?latitude=9&longitude=9"),
     ).rejects.toThrow("Failed to fetch");
+  });
+
+  it("falls back to the previous URL for an older offline forecast (WX-34)", async () => {
+    let online = true;
+    const w = loadWorker(async () => {
+      if (!online) throw new TypeError("Failed to fetch");
+      return new Response(JSON.stringify(forecastBody()), { status: 200 });
+    });
+    const current = forecastUrl({ latitude: 52.5, longitude: 13.4 });
+    const previous = new URL(current);
+    previous.searchParams.set(
+      "daily",
+      previous.searchParams
+        .get("daily")!
+        .split(",")
+        .filter((name) => name !== "wind_gusts_10m_max" && name !== "uv_index_max")
+        .join(","),
+    );
+    await w.dispatch(previous.href);
+    online = false;
+    const response = await w.dispatch(current);
+    const forecast = forecastResponseSchema.parse(await response!.json());
+    expect(forecast.days).toHaveLength(6);
+    expect(forecast.days[0]?.windGustMaxKmh).toBeUndefined();
+    expect(forecast.days[0]?.uvIndexMax).toBeUndefined();
   });
 
   it("leaves other origins and non-GET requests alone", async () => {

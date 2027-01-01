@@ -50,8 +50,13 @@ async function networkFirst(request, cacheName, fallbackKey) {
     }
     return response;
   } catch (err) {
-    const cached =
+    let cached =
       (await cache.match(request)) ?? (fallbackKey ? await cache.match(fallbackKey) : undefined);
+    // WX-34: before this update, cached forecasts were stored under a URL without gusts and UV.
+    if (!cached && cacheName === DATA_CACHE) {
+      const previous = request.url.replace(/(%2C|,)wind_gusts_10m_max(%2C|,)uv_index_max/i, "");
+      if (previous !== request.url) cached = await cache.match(previous);
+    }
     if (cached) return cached;
     throw err;
   }

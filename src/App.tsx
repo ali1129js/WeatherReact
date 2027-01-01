@@ -5,6 +5,7 @@ import { CurrentConditions } from "./components/CurrentConditions";
 import { ForecastList, FORECAST_LENGTH } from "./components/ForecastList";
 import { WeekSummary } from "./components/WeekSummary";
 import { HourlyStrip } from "./components/HourlyStrip";
+import { DayNotices } from "./components/DayNotices";
 import { LocateButton } from "./components/LocateButton";
 import { RecentCities } from "./components/RecentCities";
 import { SearchBox } from "./components/SearchBox";
@@ -452,6 +453,11 @@ export function App({ debounceMs }: AppProps) {
                     isRefreshing={forecast.isFetching}
                     refreshFailed={forecast.isRefetchError}
                   />
+                  {forecast.data.days
+                    .filter((day) => day.date === activeDate)
+                    .map((day) => (
+                      <DayNotices key={day.date} day={day} units={units} />
+                    ))}
                   <HourlyStrip
                     forecast={forecast.data}
                     selectedDate={activeDate}

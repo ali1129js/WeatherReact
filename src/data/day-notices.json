@@ -1,0 +1,47 @@
+{
+  "heading": "Gusts, UV and notices for {day}",
+  "gustLabel": "Maximum wind gust",
+  "uvLabel": "Maximum UV index",
+  "noticesHeading": "Day notices",
+  "unavailable": "Not available",
+  "none": "No frost, strong gusts or high UV expected.",
+  "disclaimer": "These notices are derived from the forecast and are not official weather warnings.",
+  "frost": {
+    "maxC": 0,
+    "label": "Frost",
+    "message": "Minimum temperature {value}. Protect plants and take care on slippery surfaces."
+  },
+  "gust": {
+    "minKmh": 50,
+    "label": "Strong wind gusts",
+    "message": "Gusts up to {value}."
+  },
+  "uv": {
+    "min": 6,
+    "label": "High UV",
+    "message": "UV index {value}. Use sun protection."
+  },
+  "uvCategories": [
+    {
+      "min": 11,
+      "label": "Extreme"
+    },
+    {
+      "min": 8,
+      "label": "Very high"
+    },
+    {
+      "min": 6,
+      "label": "High"
+    },
+    {
+      "min": 3,
+      "label": "Moderate"
+    },
+    {
+      "min": 0,
+      "label": "Low"
+    }
+  ],
+  "noneAvailable": "No notices from the available forecast data."
+}

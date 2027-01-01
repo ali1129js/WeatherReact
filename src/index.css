@@ -711,3 +711,55 @@ input {
 .chip-remove:hover {
   color: var(--text);
 }
+
+/* WX-34: selected-day gusts, UV and forecast notices */
+.day-notices {
+  margin-top: 1rem;
+}
+.day-notices-title {
+  margin: 0 0 0.75rem;
+  font-size: 1.15rem;
+}
+.day-notices h3 {
+  margin: 0.75rem 0 0.4rem;
+  font-size: 1rem;
+}
+.day-notices-values {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 2rem;
+  margin: 0;
+}
+.day-notices-values dt {
+  font-size: 0.85rem;
+}
+.day-notices-values dd {
+  margin: 0;
+  font-weight: 700;
+}
+.day-notices ul {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 0.75rem;
+  display: grid;
+  gap: 0.4rem;
+}
+.day-notice {
+  border-left: 5px solid currentColor;
+  padding: 0.3rem 0.6rem;
+}
+.day-notice-frost {
+  border-left-color: #375a7f;
+}
+.day-notice-gust {
+  border-left-color: #7a8394;
+}
+.day-notice-uv {
+  border-left-color: #d42d47;
+}
+@media print {
+  .day-notices {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}
